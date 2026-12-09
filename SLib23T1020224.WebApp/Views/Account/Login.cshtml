@@ -1,0 +1,81 @@
+﻿@{
+    Layout = null;
+}
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <title>SLib - Đăng nhập hệ thống</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" href="~/lib/bootstrap/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/lib/adminlte/css/adminlte.css" />
+</head>
+
+<body class="login-page bg-body-secondary">
+    <div class="login-box">
+        <div class="login-logo">
+            <a href="~/"><b>SLib</b> Quản lý thư viện</a>
+        </div>
+
+        <div class="card card-outline card-primary shadow-sm">
+            <div class="card-body login-card-body">
+                <p class="login-box-msg">Đăng nhập để bắt đầu phiên làm việc</p>
+
+                @* Hiển thị thông báo lỗi đăng nhập nếu có *@
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="alert alert-danger py-2" role="alert">
+                        @Html.ValidationSummary(false, "", new { @class = "mb-0 small" })
+                    </div>
+                }
+
+                <form action="~/Account/Login" method="post">
+                    @Html.AntiForgeryToken()
+
+                    <div class="input-group mb-3">
+                        <div class="form-floating">
+                            <input id="email"
+                                   name="email"
+                                   type="email"
+                                   class="form-control"
+                                   placeholder="Email"
+                                   value="@ViewBag.Email"
+                                   required
+                                   autofocus />
+                            <label for="email">Email đăng nhập</label>
+                        </div>
+                        <div class="input-group-text">
+                            <span class="bi bi-envelope"></span>
+                        </div>
+                    </div>
+
+                    <div class="input-group mb-3">
+                        <div class="form-floating">
+                            <input id="password"
+                                   name="password"
+                                   type="password"
+                                   class="form-control"
+                                   placeholder="Password"
+                                   required />
+                            <label for="password">Password</label>
+                        </div>
+                        <div class="input-group-text">
+                            <span class="bi bi-lock-fill"></span>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-box-arrow-in-right me-1"></i> Đăng nhập
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="~/lib/popperjs/popper.min.js"></script>
+    <script src="~/lib/bootstrap/bootstrap.bundle.min.js"></script>
+    <script type="module" src="~/lib/adminlte/js/adminlte.js"></script>
+</body>
+</html>

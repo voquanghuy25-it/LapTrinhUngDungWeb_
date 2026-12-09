@@ -1,152 +1,110 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using SLib23T1020224.BusinessLayer;
 using SLib23T1020224.Models.Entities;
+using System.Threading.Tasks;
 
 namespace SLib23T1020224.WebApp.Controllers
 {
-    /// <summary>
-    /// Điều khiển các chức năng quản lý ngôn ngữ: xem danh sách, xem chi tiết, thêm, sửa và xóa.
-    /// </summary>
-    public class LanguageController : Controller
+    [Authorize]
+    public class LanguageController(LanguageService _languageService) : Controller
     {
-        private readonly LanguageService _service;
-
-        /// <summary>
-        /// Khởi tạo controller (đối tượng dịch vụ được cung cấp tự động nhờ Dependency Injection).
-        /// </summary>
-        /// <param name="service">Dịch vụ nghiệp vụ ngôn ngữ.</param>
-        public LanguageController(LanguageService service)
+        // Giao diện danh sách ngôn ngữ (có tìm kiếm)
+        public async Task<IActionResult> Index(string searchValue = "")
         {
-            _service = service;
+            var model = await _languageService.SearchAsync(searchValue);
+            ViewBag.SearchValue = searchValue; // để ô tìm kiếm giữ lại từ khóa
+            return View(model);
         }
 
-        /// <summary>
-        /// Hiển thị danh sách ngôn ngữ.
-        /// </summary>
-        [HttpGet]
-        public async Task<IActionResult> Index()
-        {
-            try
-            {
-                var items = await _service.ListAsync();
-                return View(items);
-            }
-            catch (Exception ex)
-            {
-                ViewBag.LoadError = ex.Message;
-                return View(Enumerable.Empty<Language>());
-            }
-        }
-
-        /// <summary>
-        /// Hiển thị thông tin chi tiết của một ngôn ngữ.
-        /// </summary>
-        /// <param name="id">Mã ngôn ngữ.</param>
-        [HttpGet]
-        public async Task<IActionResult> Details(int id)
-        {
-            try
-            {
-                var item = await _service.GetAsync(id);
-                if (item == null)
-                {
-                    TempData["Error"] = "Ngôn ngữ không tồn tại.";
-                    return RedirectToAction(nameof(Index));
-                }
-
-                // Cho biết bản ghi có đang được dữ liệu khác sử dụng hay không
-                ViewBag.InUse = await _service.InUseAsync(id);
-                return View(item);
-            }
-            catch (Exception ex)
-            {
-                TempData["Error"] = ex.Message;
-                return RedirectToAction(nameof(Index));
-            }
-        }
-
-        /// <summary>
-        /// Mở form thêm mới (dùng chung View "Edit").
-        /// </summary>
-        [HttpGet]
+        // Giao diện để bổ sung ngôn ngữ mới
         public IActionResult Create()
         {
-            return View("Edit", new Language { IsActive = true });
+            ViewBag.Title = "Bổ sung ngôn ngữ mới";
+            var model = new Language()
+            {
+                LanguageId = 0,
+                IsActive = true
+            };
+            return View("Edit", model);
         }
 
-        /// <summary>
-        /// Mở form cập nhật thông tin một ngôn ngữ.
-        /// </summary>
-        /// <param name="id">Mã ngôn ngữ cần sửa.</param>
-        [HttpGet]
+        // Giao diện để nhập thông tin ngôn ngữ cần sửa
         public async Task<IActionResult> Edit(int id)
         {
-            try
-            {
-                var item = await _service.GetAsync(id);
-                if (item == null)
-                {
-                    TempData["Error"] = "Ngôn ngữ không tồn tại.";
-                    return RedirectToAction(nameof(Index));
-                }
-                return View(item);
-            }
-            catch (Exception ex)
-            {
-                TempData["Error"] = ex.Message;
-                return RedirectToAction(nameof(Index));
-            }
+            ViewBag.Title = "Cập nhật thông tin ngôn ngữ";
+            var model = await _languageService.GetAsync(id);
+            if (model == null)
+                return RedirectToAction("Index");
+
+            return View(model);
         }
 
-        /// <summary>
-        /// Lưu dữ liệu từ form: mã bằng 0 là thêm mới, ngược lại là cập nhật.
-        /// </summary>
-        /// <param name="data">Dữ liệu nhập từ form.</param>
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Save(Language data)
+        // Lưu dữ liệu: LanguageId == 0 là bổ sung mới, ngược lại là cập nhật
+        public async Task<IActionResult> SaveData(Language data)
         {
             try
             {
+                ViewBag.Title = data.LanguageId == 0 ? "Bổ sung ngôn ngữ mới" : "Cập nhật thông tin ngôn ngữ";
+                ModelState.Clear(); // Bỏ lỗi mặc định (tiếng Anh) do binding tự sinh, chỉ dùng lỗi tự viết bên dưới
+
+                // Kiểm tra dữ liệu đầu vào
+                if (string.IsNullOrWhiteSpace(data.LanguageCode))
+                {
+                    ModelState.AddModelError(nameof(data.LanguageCode), "Mã ngôn ngữ không được để trống!");
+                }
+                if (string.IsNullOrWhiteSpace(data.LanguageName))
+                {
+                    ModelState.AddModelError(nameof(data.LanguageName), "Tên ngôn ngữ không được để trống!");
+                }
+
+                // Dựa vào giá trị của thuộc tính ModelState.IsValid để xác định dữ liệu đầu vào có hợp lệ hay không
+                if (!ModelState.IsValid)
+                {
+                    return View("Edit", data);
+                }
+
                 if (data.LanguageId == 0)
                 {
-                    await _service.AddAsync(data);
-                    TempData["Success"] = "Đã thêm ngôn ngữ thành công.";
+                    await _languageService.AddAsync(data);
                 }
                 else
                 {
-                    await _service.UpdateAsync(data);
-                    TempData["Success"] = "Đã cập nhật ngôn ngữ thành công.";
+                    await _languageService.UpdateAsync(data);
                 }
-                return RedirectToAction(nameof(Index));
+
+                return RedirectToAction("Index");
             }
             catch (Exception ex)
             {
-                // Bỏ các thông báo kiểm tra mặc định (tiếng Anh), chỉ hiện thông báo của tầng nghiệp vụ
-                ModelState.Clear();
+                // Lỗi nghiệp vụ từ tầng Service (trùng mã, sai định dạng...)
                 ModelState.AddModelError(string.Empty, ex.Message);
                 return View("Edit", data);
             }
         }
 
-        /// <summary>
-        /// Xóa một ngôn ngữ (chỉ xóa được khi chưa được dữ liệu khác sử dụng).
-        /// </summary>
-        /// <param name="id">Mã ngôn ngữ cần xóa.</param>
-        [HttpPost]
-        [ValidateAntiForgeryToken]
+        // Giao diện xác nhận xóa 1 ngôn ngữ (GET) và thực hiện xóa (POST)
         public async Task<IActionResult> Delete(int id)
         {
-            try
+            if (Request.Method == "POST")
             {
-                await _service.DeleteAsync(id);
-                TempData["Success"] = "Đã xóa ngôn ngữ thành công.";
+                try
+                {
+                    await _languageService.DeleteAsync(id);
+                    return RedirectToAction("Index");
+                }
+                catch (Exception ex)
+                {
+                    // Không xóa được (ví dụ đang được sử dụng): hiện lại trang xác nhận kèm thông báo
+                    ModelState.AddModelError(string.Empty, ex.Message);
+                }
             }
-            catch (Exception ex)
-            {
-                TempData["Error"] = ex.Message;
-            }
-            return RedirectToAction(nameof(Index));
+
+            var model = await _languageService.GetAsync(id);
+            if (model == null)
+                return RedirectToAction("Index");
+
+            return View(model);
         }
     }
 }

@@ -1,0 +1,396 @@
+﻿@using Microsoft.AspNetCore.Mvc.Rendering
+@using SLib23T1020224.Models.DTOs
+@using SLib23T1020224.Models.Entities
+@model BookDTO
+@{
+    ViewBag.Title = "Cập nhật thông tin đầu sách";
+
+    var publishers = ViewBag.Publishers as List<SelectListItem> ?? new List<SelectListItem>();
+    var languages = ViewBag.Languages as List<SelectListItem> ?? new List<SelectListItem>();
+    var assignedAuthors = ViewBag.AssignedAuthors as List<Author> ?? new List<Author>();
+    var availableAuthors = ViewBag.AvailableAuthors as List<Author> ?? new List<Author>();
+    var assignedCategories = ViewBag.AssignedCategories as List<Category> ?? new List<Category>();
+    var availableCategories = ViewBag.AvailableCategories as List<Category> ?? new List<Category>();
+    var coverErrors = ViewData.ModelState["coverFile"]?.Errors;
+
+    string activeTab = Context.Request.Query["tab"].ToString();
+    if (string.IsNullOrEmpty(activeTab)) activeTab = "info";
+
+    string currentPubId = Model?.PublisherId?.ToString() ?? "";
+    string currentLangId = Model?.LanguageId?.ToString() ?? "";
+    string submittedNewPub = Context.Request.HasFormContentType ? Context.Request.Form["newPublisherName"].ToString() : "";
+    string submittedNewLang = Context.Request.HasFormContentType ? Context.Request.Form["newLanguageName"].ToString() : "";
+}
+
+<style>
+    .custom-input-box {
+        display: none;
+    }
+
+    .custom-select-group:has(select option[value="-1"]:checked) .custom-input-box {
+        display: block;
+    }
+</style>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="card card-primary card-outline">
+    <!-- Thanh điều hướng 3 tab -->
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <ul class="nav nav-pills" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link @(activeTab == "info" ? "active" : "") fw-semibold" id="tab-info-btn" data-bs-toggle="pill"
+                        data-bs-target="#tab-info-content" type="button" role="tab">
+                    <i class="bi bi-info-circle me-1"></i> 1. Thông tin chi tiết
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link @(activeTab == "authors" ? "active" : "") fw-semibold" id="tab-authors-btn" data-bs-toggle="pill"
+                        data-bs-target="#tab-authors-content" type="button" role="tab">
+                    <i class="bi bi-people me-1"></i> 2. Tác giả
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link @(activeTab == "categories" ? "active" : "") fw-semibold" id="tab-categories-btn" data-bs-toggle="pill"
+                        data-bs-target="#tab-categories-content" type="button" role="tab">
+                    <i class="bi bi-tags me-1"></i> 3. Phân loại
+                </button>
+            </li>
+        </ul>
+
+        <a href="~/BookCopy?bookId=@Model.BookId" class="btn btn-sm btn-outline-info">
+            <i class="bi bi-journal-bookmark me-1"></i> Quản lý các bản sao (@Model.TotalCopies)
+        </a>
+    </div>
+
+    <div class="tab-content">
+
+        <!-- ============ TAB 1: THÔNG TIN CHI TIẾT ============ -->
+        <div class="tab-pane fade @(activeTab == "info" ? "show active" : "")" id="tab-info-content" role="tabpanel">
+            <form method="post" action="~/Book/SaveInfo" enctype="multipart/form-data" novalidate>
+                <input type="hidden" asp-for="BookId" />
+
+                <div class="card-body">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                    <div class="row g-3">
+                        <div class="col-md-3 text-center">
+                            <label class="form-label fw-semibold d-block">Ảnh bìa sách</label>
+                            <div class="border rounded p-2 bg-light mb-2 d-flex align-items-center justify-content-center" style="height: 245px;">
+                                @if (!string.IsNullOrWhiteSpace(Model.CoverImagePath))
+                                {
+                                    <img src="@Model.CoverImagePath" alt="Bìa sách" class="img-fluid rounded shadow-sm" style="max-height: 225px;" />
+                                }
+                                else
+                                {
+                                    <span class="text-muted"><i class="bi bi-image fs-1 d-block"></i>Chưa có ảnh bìa</span>
+                                }
+                            </div>
+                            <input type="file" name="coverFile" class="form-control form-control-sm" accept=".jpg,.jpeg,.png,.webp" />
+                            @if (coverErrors != null)
+                            {
+                                foreach (var err in coverErrors)
+                                {
+                                    <span class="text-danger d-block small">@err.ErrorMessage</span>
+                                }
+                            }
+                        </div>
+
+                        <div class="col-md-9">
+                            <div class="row g-3">
+                                <div class="col-md-8">
+                                    <label for="Title" class="form-label fw-semibold">
+                                        Tên đầu sách <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="text" asp-for="Title" class="form-control" maxlength="300" required />
+                                    <span asp-validation-for="Title" class="text-danger d-block"></span>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="ISBN" class="form-label fw-semibold">Mã ISBN</label>
+                                    <input type="text" asp-for="ISBN" class="form-control" maxlength="20" />
+                                </div>
+
+                                <div class="col-12">
+                                    <label for="Subtitle" class="form-label fw-semibold">Phụ đề</label>
+                                    <input type="text" asp-for="Subtitle" class="form-control" maxlength="300" />
+                                </div>
+
+                                <div class="col-md-4 custom-select-group">
+                                    <label for="PublisherId" class="form-label fw-semibold">Nhà xuất bản</label>
+                                    <select name="PublisherId" id="PublisherId" class="form-select">
+                                        <option value="">-- Chọn nhà xuất bản --</option>
+                                        @foreach (var p in publishers)
+                                        {
+                                            if (currentPubId == p.Value)
+                                            {
+                                                <option value="@p.Value" selected>@p.Text</option>
+                                            }
+                                            else
+                                            {
+                                                <option value="@p.Value">@p.Text</option>
+                                            }
+                                        }
+                                        @if (currentPubId == "-1")
+                                        {
+                                            <option value="-1" selected>+ Khác (Nhập NXB mới)...</option>
+                                        }
+                                        else
+                                        {
+                                            <option value="-1">+ Khác (Nhập NXB mới)...</option>
+                                        }
+                                    </select>
+                                    <div class="custom-input-box mt-2">
+                                        <input type="text" name="newPublisherName" value="@submittedNewPub"
+                                               class="form-control form-control-sm border-primary"
+                                               maxlength="200" placeholder="Nhập tên nhà xuất bản mới..." />
+                                    </div>
+                                </div>
+
+                                <div class="col-md-4 custom-select-group">
+                                    <label for="LanguageId" class="form-label fw-semibold">Ngôn ngữ</label>
+                                    <select name="LanguageId" id="LanguageId" class="form-select">
+                                        <option value="">-- Chọn ngôn ngữ --</option>
+                                        @foreach (var l in languages)
+                                        {
+                                            if (currentLangId == l.Value)
+                                            {
+                                                <option value="@l.Value" selected>@l.Text</option>
+                                            }
+                                            else
+                                            {
+                                                <option value="@l.Value">@l.Text</option>
+                                            }
+                                        }
+                                        @if (currentLangId == "-1")
+                                        {
+                                            <option value="-1" selected>+ Khác (Nhập ngôn ngữ mới)...</option>
+                                        }
+                                        else
+                                        {
+                                            <option value="-1">+ Khác (Nhập ngôn ngữ mới)...</option>
+                                        }
+                                    </select>
+                                    <div class="custom-input-box mt-2">
+                                        <input type="text" name="newLanguageName" value="@submittedNewLang"
+                                               class="form-control form-control-sm border-primary"
+                                               maxlength="100" placeholder="Nhập tên ngôn ngữ mới..." />
+                                    </div>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label for="Edition" class="form-label fw-semibold">Lần xuất bản</label>
+                                    <input type="text" asp-for="Edition" class="form-control" maxlength="50" />
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label for="PublicationYear" class="form-label fw-semibold">Năm xuất bản</label>
+                                    <input type="number" asp-for="PublicationYear" class="form-control" min="1000" max="9999" />
+                                    <span asp-validation-for="PublicationYear" class="text-danger d-block"></span>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label for="PageCount" class="form-label fw-semibold">Số trang</label>
+                                    <input type="number" asp-for="PageCount" class="form-control" min="1" />
+                                    <span asp-validation-for="PageCount" class="text-danger d-block"></span>
+                                </div>
+
+                                <div class="col-12">
+                                    <label for="Description" class="form-label fw-semibold">Mô tả tóm tắt nội dung</label>
+                                    <textarea asp-for="Description" class="form-control" rows="3" maxlength="2000"></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-footer d-flex justify-content-end gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-floppy"></i> Lưu thông tin đầu sách
+                    </button>
+                    <a href="~/Book" class="btn btn-secondary">
+                        <i class="bi bi-arrow-left"></i> Quay lại danh sách
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <!-- ============ TAB 2: TÁC GIẢ (HTML THUẦN) ============ -->
+        <div class="tab-pane fade @(activeTab == "authors" ? "show active" : "")" id="tab-authors-content" role="tabpanel">
+            <div class="card-body">
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold text-primary">Tác giả của sách</label>
+                        <div class="border rounded p-2" style="min-height: 280px; max-height: 320px; overflow-y: auto;">
+                            @if (assignedAuthors.Count == 0)
+                            {
+                                <p class="text-muted text-center my-5">Chưa có tác giả nào được gán.</p>
+                            }
+                            else
+                            {
+                                <ul class="list-group list-group-flush">
+                                    @foreach (var a in assignedAuthors)
+                                    {
+                                        <li class="list-group-item d-flex justify-content-between align-items-center px-2">
+                                            <span>@a.AuthorName</span>
+                                            <form method="post" action="~/Book/RemoveAuthor" class="m-0">
+                                                <input type="hidden" name="bookId" value="@Model.BookId" />
+                                                <input type="hidden" name="authorId" value="@a.AuthorId" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                    Gỡ bỏ <i class="bi bi-chevron-right"></i>
+                                                </button>
+                                            </form>
+                                        </li>
+                                    }
+                                </ul>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label fw-semibold mb-0">Tác giả có thể chọn</label>
+                            <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#quickAddAuthorModal">
+                                <i class="bi bi-person-plus"></i> Thêm nhanh
+                            </button>
+                        </div>
+
+                        <form method="get" action="~/Book/Edit/@Model.BookId" class="input-group input-group-sm mb-2">
+                            <input type="hidden" name="tab" value="authors" />
+                            <input type="text" name="authorSearch" value="@Context.Request.Query["authorSearch"]"
+                                   class="form-control" placeholder="Nhập tên tác giả và bấm Lọc..." />
+                            <button type="submit" class="btn btn-outline-secondary">
+                                <i class="bi bi-filter"></i> Lọc
+                            </button>
+                        </form>
+
+                        <div class="border rounded p-2" style="min-height: 240px; max-height: 280px; overflow-y: auto;">
+                            <ul class="list-group list-group-flush">
+                                @foreach (var a in availableAuthors)
+                                {
+                                    <li class="list-group-item d-flex justify-content-between align-items-center px-2">
+                                        <form method="post" action="~/Book/AddAuthor" class="m-0">
+                                            <input type="hidden" name="bookId" value="@Model.BookId" />
+                                            <input type="hidden" name="authorId" value="@a.AuthorId" />
+                                            <button type="submit" class="btn btn-sm btn-outline-primary">
+                                                <i class="bi bi-chevron-left"></i> Thêm
+                                            </button>
+                                        </form>
+                                        <span>@a.AuthorName</span>
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-footer d-flex justify-content-end">
+                <a href="~/Book" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Quay lại danh sách
+                </a>
+            </div>
+        </div>
+
+        <!-- ============ TAB 3: PHÂN LOẠI (HTML THUẦN) ============ -->
+        <div class="tab-pane fade @(activeTab == "categories" ? "show active" : "")" id="tab-categories-content" role="tabpanel">
+            <div class="card-body">
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold text-primary">Phân loại đã gán cho sách</label>
+                        <div class="border rounded p-2" style="min-height: 280px; max-height: 320px; overflow-y: auto;">
+                            @if (assignedCategories.Count == 0)
+                            {
+                                <p class="text-muted text-center my-5">Chưa có phân loại nào được gán.</p>
+                            }
+                            else
+                            {
+                                <ul class="list-group list-group-flush">
+                                    @foreach (var c in assignedCategories)
+                                    {
+                                        <li class="list-group-item d-flex justify-content-between align-items-center px-2">
+                                            <span>@c.CategoryName</span>
+                                            <form method="post" action="~/Book/RemoveCategory" class="m-0">
+                                                <input type="hidden" name="bookId" value="@Model.BookId" />
+                                                <input type="hidden" name="categoryId" value="@c.CategoryId" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                    Gỡ bỏ <i class="bi bi-chevron-right"></i>
+                                                </button>
+                                            </form>
+                                        </li>
+                                    }
+                                </ul>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Phân loại chưa gán cho sách</label>
+                        <div class="border rounded p-2" style="min-height: 280px; max-height: 320px; overflow-y: auto;">
+                            <ul class="list-group list-group-flush">
+                                @foreach (var c in availableCategories)
+                                {
+                                    <li class="list-group-item d-flex justify-content-between align-items-center px-2">
+                                        <form method="post" action="~/Book/AddCategory" class="m-0">
+                                            <input type="hidden" name="bookId" value="@Model.BookId" />
+                                            <input type="hidden" name="categoryId" value="@c.CategoryId" />
+                                            <button type="submit" class="btn btn-sm btn-outline-primary">
+                                                <i class="bi bi-chevron-left"></i> Gán
+                                            </button>
+                                        </form>
+                                        <span>@c.CategoryName</span>
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-footer d-flex justify-content-end">
+                <a href="~/Book" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Quay lại danh sách
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal thêm nhanh tác giả (HTML thuần) -->
+<div class="modal fade" id="quickAddAuthorModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post" action="~/Book/QuickAddAuthor">
+                <input type="hidden" name="bookId" value="@Model.BookId" />
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title"><i class="bi bi-person-plus me-1"></i> Thêm nhanh tác giả</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <label for="quickAuthorName" class="form-label fw-semibold">
+                        Tên tác giả <span class="text-danger">*</span>
+                    </label>
+                    <input type="text" id="quickAuthorName" name="authorName" class="form-control" maxlength="200"
+                           placeholder="Nhập họ tên hoặc bút danh tác giả..." required />
+                    <small class="text-muted">Tác giả mới được lưu vào CSDL (đang sử dụng) và xuất hiện ở danh sách bên phải.</small>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-success">Lưu tác giả</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

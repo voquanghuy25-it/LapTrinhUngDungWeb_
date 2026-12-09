@@ -1,0 +1,78 @@
+﻿@using SLib23T1020224.Models.DTOs
+@using SLib23T1020224.Models.Constants
+@model MemberDTO
+@{
+    // Trạng thái thẻ: giá trị lưu trong CSDL -> tên hiển thị / màu nhãn
+    var Statuses = new (string Value, string Text)[]
+    {
+        (DatabaseConstants.MEMBERS_MEMBERSTATUS_ACTIVE, "Đang hoạt động"),
+        (DatabaseConstants.MEMBERS_MEMBERSTATUS_SUSPENDED, "Tạm khóa"),
+        (DatabaseConstants.MEMBERS_MEMBERSTATUS_EXPIRED, "Hết hạn"),
+        (DatabaseConstants.MEMBERS_MEMBERSTATUS_CLOSED, "Đã đóng")
+    };
+    string StatusText(string? s) => Statuses.FirstOrDefault(x => x.Value == s).Text ?? (s ?? "");
+    string StatusBadge(string? s) => s switch
+    {
+        DatabaseConstants.MEMBERS_MEMBERSTATUS_ACTIVE => "bg-success",
+        DatabaseConstants.MEMBERS_MEMBERSTATUS_SUSPENDED => "bg-warning text-dark",
+        DatabaseConstants.MEMBERS_MEMBERSTATUS_EXPIRED => "bg-secondary",
+        DatabaseConstants.MEMBERS_MEMBERSTATUS_CLOSED => "bg-dark",
+        _ => "bg-light text-dark"
+    };
+}
+@{
+    ViewBag.Title = "Gia hạn thẻ độc giả";
+    DateTime newExpiredAt = ViewBag.NewExpiredAt is DateTime d ? d : DateTime.Today.AddYears(1);
+}
+<div class="card card-info card-outline">
+    <form method="post" action="~/Member/Renew/@Model.MemberId" novalidate>
+        <div class="card-body">
+            <!-- Lỗi nghiệp vụ (ví dụ: ngày hết hạn mới không hợp lệ) -->
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+            <dl class="row">
+                <dt class="col-sm-3">Mã thẻ:</dt>
+                <dd class="col-sm-9">@Model.MemberCode</dd>
+
+                <dt class="col-sm-3">Họ và tên:</dt>
+                <dd class="col-sm-9">@Model.FullName</dd>
+
+                <dt class="col-sm-3">Loại độc giả:</dt>
+                <dd class="col-sm-9">@Model.MemberTypeName</dd>
+
+                <dt class="col-sm-3">Ngày hết hạn hiện tại:</dt>
+                <dd class="col-sm-9">@Model.ExpiredAt?.ToString("dd/MM/yyyy")</dd>
+
+                <dt class="col-sm-3">Trạng thái:</dt>
+                <dd class="col-sm-9">
+                    <span class="badge @StatusBadge(Model.MemberStatus)">@StatusText(Model.MemberStatus)</span>
+                </dd>
+            </dl>
+
+            <hr />
+
+            <div class="mb-3" style="max-width: 320px;">
+                <label for="newExpiredAt" class="form-label fw-semibold">
+                    Ngày hết hạn mới <span class="text-danger">*</span>
+                </label>
+                <input type="date" id="newExpiredAt" name="newExpiredAt" class="form-control"
+                       value="@newExpiredAt.ToString("yyyy-MM-dd")" required />
+                <span class="text-danger d-block">@Html.ValidationMessage("newExpiredAt")</span>
+            </div>
+            <div class="form-text">
+                Ngày hết hạn mới phải sau ngày hết hạn hiện tại (hoặc sau hôm nay nếu thẻ đã hết hạn).
+                Thẻ đang ở trạng thái <strong>Hết hạn</strong> sẽ được chuyển lại thành <strong>Đang hoạt động</strong>;
+                thẻ đang bị khóa vẫn giữ nguyên trạng thái khóa.
+            </div>
+        </div>
+
+        <div class="card-footer d-flex justify-content-end gap-2">
+            <button type="submit" class="btn btn-info">
+                <i class="bi bi-calendar-plus"></i> Gia hạn
+            </button>
+            <a href="/Member" class="btn btn-secondary">
+                <i class="bi bi-x-lg"></i> Bỏ qua
+            </a>
+        </div>
+    </form>
+</div>

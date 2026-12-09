@@ -1,35 +1,47 @@
 ﻿@model SLib23T1020224.Models.Entities.Language
+<div class="card card-primary card-outline">
+    <form method="post" action="~/Language/SaveData" novalidate>
 
-@{
-    ViewData["Title"] = "Chỉnh sửa ngôn ngữ";
-}
+        <div class="card-body">
 
-<h1>Chỉnh sửa ngôn ngữ</h1>
-
-<div class="row">
-    <div class="col-md-6">
-        <form asp-action="Edit" method="post">
-            <div asp-validation-summary="All" class="text-danger"></div>
+            <!-- Lỗi nghiệp vụ không gắn với ô nhập nào (do tầng Service ném ra) -->
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
             <input type="hidden" asp-for="LanguageId" />
 
-            <div class="mb-3">
-                <label asp-for="LanguageCode" class="form-label">Mã ngôn ngữ (ví dụ: vi, en)</label>
-                <input asp-for="LanguageCode" class="form-control" maxlength="10" />
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label for="LanguageCode" class="form-label fw-semibold">Mã ngôn ngữ <span class="text-danger">*</span></label>
+                    <input type="text" asp-for="LanguageCode" class="form-control"
+                           maxlength="10" placeholder="Ví dụ: vi, en" required />
+                    <span asp-validation-for="LanguageCode" class="text-danger d-block"></span>
+                </div>
+                <div class="col-md-8 mb-3">
+                    <label for="LanguageName" class="form-label fw-semibold">Tên ngôn ngữ <span class="text-danger">*</span></label>
+                    <input type="text" asp-for="LanguageName" class="form-control"
+                           maxlength="100" placeholder="Nhập tên ngôn ngữ" required />
+                    <span asp-validation-for="LanguageName" class="text-danger d-block"></span>
+                </div>
             </div>
 
-            <div class="mb-3">
-                <label asp-for="LanguageName" class="form-label">Tên ngôn ngữ</label>
-                <input asp-for="LanguageName" class="form-control" maxlength="100" />
+            <!-- Đang hoạt động -->
+            <div class="form-check form-switch">
+                <input type="checkbox" id="IsActive" name="IsActive" value="true"
+                       class="form-check-input" role="switch" @(Model.IsActive ? "checked" : "") />
+                <label for="IsActive" class="form-check-label">Đang hoạt động</label>
             </div>
 
-            <div class="form-check mb-3">
-                <input asp-for="IsActive" class="form-check-input" />
-                <label asp-for="IsActive" class="form-check-label">Đang sử dụng</label>
-            </div>
+        </div>
 
-            <button type="submit" class="btn btn-primary">Lưu</button>
-            <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
-        </form>
-    </div>
+        <!-- Nút Lưu, Bỏ qua: lệch phải -->
+        <div class="card-footer d-flex justify-content-end gap-2">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-floppy"></i> Lưu
+            </button>
+            <a href="~/Language" class="btn btn-secondary">
+                <i class="bi bi-x-lg"></i> Bỏ qua
+            </a>
+        </div>
+
+    </form>
 </div>

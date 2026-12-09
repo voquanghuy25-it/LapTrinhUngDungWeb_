@@ -1,0 +1,477 @@
+﻿@using SLib23T1020224.Models.DTOs
+@using SLib23T1020224.Models.Entities
+@model List<BookCopyDTO>
+@{
+    ViewBag.Title = "Quản lý bản sao sách";
+    var book = ViewBag.Book as BookDTO;
+    var locations = ViewBag.Locations as List<Location> ?? new List<Location>();
+    int nextBarcodeNumber = ViewBag.NextBarcodeNumber is int n ? n : 1;
+    int stt = 0;
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="card card-info card-outline">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <h3 class="card-title fw-bold mb-0">
+                <i class="bi bi-journal-bookmark me-1"></i> Bản sao của đầu sách:
+                <a href="~/Book/Details/@book?.BookId" class="text-primary text-decoration-none">@book?.Title</a>
+            </h3>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="~/Book/Details/@book?.BookId" class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-eye"></i> Chi tiết đầu sách
+            </a>
+            <a href="~/Book" class="btn btn-sm btn-secondary">
+                <i class="bi bi-arrow-left"></i> Danh sách đầu sách
+            </a>
+            <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#addCopyModal">
+                <i class="bi bi-plus-circle"></i> Thêm bản sao
+            </button>
+        </div>
+    </div>
+
+    <div class="card-body table-responsive p-0">
+        <table class="table table-bordered table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th style="width: 50px;" class="text-center">STT</th>
+                    <th style="width: 130px;">Mã vạch</th>
+                    <th>Vị trí lưu trữ</th>
+                    <th style="width: 115px;" class="text-center">Tình trạng</th>
+                    <th style="width: 125px;" class="text-center">Trạng thái</th>
+                    <th style="width: 110px;" class="text-center">Ngày nhập</th>
+                    <th style="width: 110px;" class="text-end">Giá nhập</th>
+                    <th>Ghi chú</th>
+                    <th style="width: 185px;" class="text-center">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr>
+                        <td colspan="9" class="text-center text-muted py-4">Đầu sách này chưa có bản sao nào trong kho.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var item in Model)
+                    {
+                        stt++;
+                        bool isOnLoan = item.CopyStatus == "OnLoan";
+                        bool isLost = item.CopyStatus == "Lost";
+                        bool isWithdrawn = item.CopyStatus == "Withdrawn";
+                        bool canReportLost = item.CopyStatus == "Available" || item.CopyStatus == "Reserved";
+                        bool canWithdraw = item.CopyStatus == "Available" || item.CopyStatus == "Reserved" || item.CopyStatus == "Lost";
+                        bool canRestore = isLost || isWithdrawn;
+                        bool canDelete = !isOnLoan && !item.HasLoanHistory;
+
+                        <tr class="@(isWithdrawn ? "table-secondary text-muted" : "")">
+                            <td class="text-center">@stt</td>
+                            <td><code>@item.Barcode</code></td>
+                            <td>
+                                @if (!string.IsNullOrEmpty(item.LocationName))
+                                {
+                                    <span>@item.LocationName</span>
+                                    @if (!string.IsNullOrEmpty(item.LocationCode))
+                                    {
+                                        <small class="text-muted">(@item.LocationCode)</small>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Chưa xếp kệ</span>
+                                }
+                            </td>
+                            <td class="text-center">
+                                @switch (item.CopyCondition)
+                                {
+                                    case "New":
+                                        <span class="badge bg-info text-dark">Mới</span>
+                                        break;
+                                    case "Good":
+                                        <span class="badge bg-primary">Tốt</span>
+                                        break;
+                                    case "Fair":
+                                        <span class="badge bg-secondary">Khá</span>
+                                        break;
+                                    case "Damaged":
+                                        <span class="badge bg-danger">Hư hỏng</span>
+                                        break;
+                                    default:
+                                        <span>@item.CopyCondition</span>
+                                        break;
+                                }
+                            </td>
+                            <td class="text-center">
+                                @switch (item.CopyStatus)
+                                {
+                                    case "Available":
+                                        <span class="badge bg-success">Sẵn sàng</span>
+                                        break;
+                                    case "OnLoan":
+                                        <span class="badge bg-warning text-dark">Đang mượn</span>
+                                        break;
+                                    case "Reserved":
+                                        <span class="badge bg-info text-dark">Đã đặt trước</span>
+                                        break;
+                                    case "Lost":
+                                        <span class="badge bg-danger">Bị mất</span>
+                                        break;
+                                    case "Withdrawn":
+                                        <span class="badge bg-dark">Rút khỏi kho</span>
+                                        break;
+                                    default:
+                                        <span>@item.CopyStatus</span>
+                                        break;
+                                }
+                            </td>
+                            <td class="text-center">@(item.AcquisitionDate?.ToString("dd/MM/yyyy") ?? "-")</td>
+                            <td class="text-end">@(item.AcquisitionPrice?.ToString("N0") ?? "-")</td>
+                            <td class="small">@(string.IsNullOrEmpty(item.Notes) ? "-" : item.Notes)</td>
+                            <td class="text-center text-nowrap">
+                                <!-- 1. Nút Sửa thông tin -->
+                                <button type="button" class="btn btn-sm btn-primary"
+                                        data-bs-toggle="modal" data-bs-target="#editCopyModal-@item.BookCopyId"
+                                        title="Sửa thông tin bản sao">
+                                    <i class="bi bi-pencil-square"></i>
+                                </button>
+
+                                <!-- 2. Nút Báo mất -->
+                                @if (canReportLost)
+                                {
+                                    <button type="button" class="btn btn-sm btn-warning text-dark"
+                                            data-bs-toggle="modal" data-bs-target="#statusModal-@item.BookCopyId-Lost"
+                                            title="Báo mất">
+                                        <i class="bi bi-exclamation-diamond"></i>
+                                    </button>
+                                }
+
+                                <!-- 3. Nút Rút khỏi kho -->
+                                @if (canWithdraw)
+                                {
+                                    <button type="button" class="btn btn-sm btn-dark"
+                                            data-bs-toggle="modal" data-bs-target="#statusModal-@item.BookCopyId-Withdrawn"
+                                            title="Rút khỏi kho">
+                                        <i class="bi bi-box-arrow-up-right"></i>
+                                    </button>
+                                }
+
+                                <!-- 4. Nút Khôi phục -->
+                                @if (canRestore)
+                                {
+                                    <button type="button" class="btn btn-sm btn-success"
+                                            data-bs-toggle="modal" data-bs-target="#statusModal-@item.BookCopyId-Available"
+                                            title="Khôi phục về kho">
+                                        <i class="bi bi-arrow-counterclockwise"></i>
+                                    </button>
+                                }
+
+                                <!-- 5. Nút Xóa (chỉ bật khi chưa từng được mượn) -->
+                                @if (canDelete)
+                                {
+                                    <form method="post" action="~/BookCopy/Delete" class="d-inline m-0"
+                                          onsubmit="return confirm('Xóa vĩnh viễn bản sao @item.Barcode?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="bookCopyId" value="@item.BookCopyId" />
+                                        <input type="hidden" name="bookId" value="@item.BookId" />
+                                        <button type="submit" class="btn btn-sm btn-danger" title="Xóa bản sao">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" disabled
+                                            title="@(isOnLoan ? "Đang OnLoan, không thể đổi trạng thái hay xóa" : "Đã từng được mượn — hãy dùng nút Rút khỏi kho")">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- MODAL THÊM 1 HOẶC NHIỀU BẢN SAO + XEM TRƯỚC MÃ VẠCH TỰ SINH -->
+<div class="modal fade" id="addCopyModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post" action="~/BookCopy/Create">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="BookId" value="@book?.BookId" />
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title"><i class="bi bi-plus-circle me-1"></i> Thêm bản sao sách</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-2 mb-2">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Số lượng <span class="text-danger">*</span></label>
+                            <input type="number" id="copyQuantityInput" name="quantity" class="form-control"
+                                   value="1" min="1" max="100" required />
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label fw-semibold">Mã vạch (để trống để tự sinh)</label>
+                            <input type="text" id="copyBarcodeInput" name="Barcode" class="form-control"
+                                   maxlength="50" placeholder="Để trống = tự nối tiếp dãy BC..." />
+                        </div>
+                    </div>
+
+                    <!-- Khung xem trước dãy mã vạch -->
+                    <div id="barcodePreviewBox" class="alert alert-info py-2 px-3 small mb-3">
+                        <i class="bi bi-upc-scan me-1"></i>
+                        <span id="barcodePreviewText">Sẽ tạo 1 bản sao: <strong>BC@(nextBarcodeNumber.ToString("D6"))</strong></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Vị trí lưu trữ</label>
+                        <select name="LocationId" class="form-select">
+                            <option value="">-- Chọn kệ / vị trí --</option>
+                            @foreach (var loc in locations)
+                            {
+                                <option value="@loc.LocationId">@loc.LocationName (@loc.LocationCode)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Tình trạng vật lý</label>
+                            <select name="CopyCondition" class="form-select">
+                                <option value="New" selected>Mới (New)</option>
+                                <option value="Good">Tốt (Good)</option>
+                                <option value="Fair">Khá (Fair)</option>
+                                <option value="Damaged">Hư hỏng (Damaged)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Ngày nhập kho</label>
+                            <input type="date" name="AcquisitionDate" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Giá nhập mỗi cuốn (VNĐ)</label>
+                        <input type="number" name="AcquisitionPrice" class="form-control" min="0" step="1000" placeholder="VD: 85000" />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label fw-semibold">Ghi chú</label>
+                        <textarea name="Notes" class="form-control" rows="2" maxlength="500"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-success">Lưu bản sao</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- CÁC MODAL SỬA THÔNG TIN & ĐỔI TRẠNG THÁI CÓ KIỂM SOÁT -->
+@foreach (var item in Model)
+{
+    <!-- Modal Sửa thông tin hành chính -->
+    <div class="modal fade" id="editCopyModal-@item.BookCopyId" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form method="post" action="~/BookCopy/Update">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="BookCopyId" value="@item.BookCopyId" />
+                    <input type="hidden" name="BookId" value="@item.BookId" />
+                    <div class="modal-header bg-primary text-white">
+                        <h5 class="modal-title"><i class="bi bi-pencil-square me-1"></i> Sửa bản sao: <code>@item.Barcode</code></h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Mã vạch (Barcode) <span class="text-danger">*</span></label>
+                            <input type="text" name="Barcode" value="@item.Barcode" class="form-control" maxlength="50" required />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Vị trí lưu trữ</label>
+                            <select name="LocationId" class="form-select">
+                                <option value="">-- Chưa xếp kệ --</option>
+                                @foreach (var loc in locations)
+                                {
+                                    <option value="@loc.LocationId" selected="@(item.LocationId == loc.LocationId)">
+                                        @loc.LocationName (@loc.LocationCode)
+                                    </option>
+                                }
+                            </select>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Tình trạng</label>
+                                <select name="CopyCondition" class="form-select">
+                                    <option value="New" selected="@(item.CopyCondition == "New")">Mới</option>
+                                    <option value="Good" selected="@(item.CopyCondition == "Good")">Tốt</option>
+                                    <option value="Fair" selected="@(item.CopyCondition == "Fair")">Khá</option>
+                                    <option value="Damaged" selected="@(item.CopyCondition == "Damaged")">Hư hỏng</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Ngày nhập</label>
+                                <input type="date" name="AcquisitionDate" class="form-control"
+                                       value="@(item.AcquisitionDate?.ToString("yyyy-MM-dd"))" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Giá nhập</label>
+                                <input type="number" name="AcquisitionPrice" class="form-control" min="0" step="1000"
+                                       value="@(item.AcquisitionPrice?.ToString("0"))" />
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label fw-semibold">Ghi chú</label>
+                            <textarea name="Notes" class="form-control" rows="2" maxlength="500">@item.Notes</textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Báo mất -->
+    <div class="modal fade" id="statusModal-@item.BookCopyId-Lost" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form method="post" action="~/BookCopy/ChangeStatus">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="bookCopyId" value="@item.BookCopyId" />
+                    <input type="hidden" name="bookId" value="@item.BookId" />
+                    <input type="hidden" name="newStatus" value="Lost" />
+                    <div class="modal-header bg-warning text-dark">
+                        <h5 class="modal-title"><i class="bi bi-exclamation-diamond me-1"></i> Báo mất bản sao <code>@item.Barcode</code></h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <label class="form-label fw-semibold">Lý do báo mất <span class="text-danger">*</span></label>
+                        <textarea name="reason" class="form-control" rows="3" required
+                                  placeholder="Nhập lý do thất lạc (sẽ được lưu vào Ghi chú của bản sao)..."></textarea>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-warning">Xác nhận báo mất</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Rút khỏi kho -->
+    <div class="modal fade" id="statusModal-@item.BookCopyId-Withdrawn" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form method="post" action="~/BookCopy/ChangeStatus">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="bookCopyId" value="@item.BookCopyId" />
+                    <input type="hidden" name="bookId" value="@item.BookId" />
+                    <input type="hidden" name="newStatus" value="Withdrawn" />
+                    <div class="modal-header bg-dark text-white">
+                        <h5 class="modal-title"><i class="bi bi-box-arrow-up-right me-1"></i> Rút khỏi kho bản sao <code>@item.Barcode</code></h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <label class="form-label fw-semibold">Lý do rút khỏi kho / thanh lý <span class="text-danger">*</span></label>
+                        <textarea name="reason" class="form-control" rows="3" required
+                                  placeholder="VD: Sách rách nát không thể phục hồi, thanh lý định kỳ..."></textarea>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-dark">Xác nhận rút khỏi kho</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Khôi phục -->
+    <div class="modal fade" id="statusModal-@item.BookCopyId-Available" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form method="post" action="~/BookCopy/ChangeStatus">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="bookCopyId" value="@item.BookCopyId" />
+                    <input type="hidden" name="bookId" value="@item.BookId" />
+                    <input type="hidden" name="newStatus" value="Available" />
+                    <div class="modal-header bg-success text-white">
+                        <h5 class="modal-title"><i class="bi bi-arrow-counterclockwise me-1"></i> Khôi phục bản sao <code>@item.Barcode</code></h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <label class="form-label fw-semibold">Lý do khôi phục về kho <span class="text-danger">*</span></label>
+                        <textarea name="reason" class="form-control" rows="3" required
+                                  placeholder="VD: Đã tìm thấy sách trên kệ kho, đã đóng lại bìa..."></textarea>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-success">Xác nhận khôi phục</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+<script>
+    (function () {
+        const startNum = @nextBarcodeNumber;
+        const qtyInput = document.getElementById('copyQuantityInput');
+        const barcodeInput = document.getElementById('copyBarcodeInput');
+        const previewBox = document.getElementById('barcodePreviewBox');
+        const previewText = document.getElementById('barcodePreviewText');
+
+        function formatBC(num) {
+            return 'BC' + String(num).padStart(6, '0');
+        }
+
+        function updatePreview() {
+            const qty = parseInt(qtyInput.value, 10) || 1;
+            const manualCode = barcodeInput.value.trim();
+
+            if (manualCode.length > 0) {
+                if (qty > 1) {
+                    previewBox.className = 'alert alert-danger py-2 px-3 small mb-3';
+                    previewText.innerHTML = 'Khi tự nhập mã vạch cụ thể, vui lòng đặt <strong>Số lượng = 1</strong>.';
+                } else {
+                    previewBox.className = 'alert alert-primary py-2 px-3 small mb-3';
+                    previewText.innerHTML = 'Tạo 1 bản sao với mã tự nhập: <strong>' + manualCode + '</strong>';
+                }
+                return;
+            }
+
+            previewBox.className = 'alert alert-info py-2 px-3 small mb-3';
+            if (qty <= 1) {
+                previewText.innerHTML = 'Sẽ tạo 1 bản sao: <strong>' + formatBC(startNum) + '</strong>';
+            } else {
+                const endNum = startNum + qty - 1;
+                previewText.innerHTML = 'Sẽ tạo ' + qty + ' bản sao: <strong>' + formatBC(startNum) + ' &rarr; ' + formatBC(endNum) + '</strong>';
+            }
+        }
+
+        if (qtyInput && barcodeInput) {
+            qtyInput.addEventListener('input', updatePreview);
+            barcodeInput.addEventListener('input', updatePreview);
+        }
+    })();
+</script>

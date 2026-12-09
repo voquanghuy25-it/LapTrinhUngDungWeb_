@@ -1,51 +1,70 @@
 ﻿@model SLib23T1020224.Models.Entities.Publisher
-
-@{
-    ViewData["Title"] = "Chỉnh sửa nhà xuất bản";
-}
-
-<h1>Chỉnh sửa nhà xuất bản</h1>
-
-<div class="row">
-    <div class="col-md-6">
-        <form asp-action="Edit" method="post">
-            <div asp-validation-summary="All" class="text-danger"></div>
+<div class="card card-primary card-outline">
+    <form method="post" action="~/Publisher/SaveData" novalidate>
+        <div class="card-body">
+            <!-- Lỗi nghiệp vụ không gắn với ô nhập nào (do tầng Service ném ra) -->
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
             <input type="hidden" asp-for="PublisherId" />
 
+            <!-- Tên nhà xuất bản -->
             <div class="mb-3">
-                <label asp-for="PublisherName" class="form-label">Tên nhà xuất bản</label>
-                <input asp-for="PublisherName" class="form-control" maxlength="200" />
+                <label for="PublisherName" class="form-label fw-semibold">
+                    Tên nhà xuất bản <span class="text-danger">*</span>
+                </label>
+                <input type="text" asp-for="PublisherName" class="form-control"
+                       maxlength="200" placeholder="Nhập tên nhà xuất bản" required />
+                <span asp-validation-for="PublisherName" class="text-danger d-block"></span>
             </div>
 
+            <!-- Địa chỉ -->
             <div class="mb-3">
-                <label asp-for="Address" class="form-label">Địa chỉ</label>
-                <input asp-for="Address" class="form-control" maxlength="300" />
+                <label for="Address" class="form-label fw-semibold">Địa chỉ</label>
+                <input type="text" asp-for="Address" class="form-control"
+                       maxlength="500" placeholder="Nhập địa chỉ nhà xuất bản" />
+                <span asp-validation-for="Address" class="text-danger d-block"></span>
             </div>
 
+            <!-- Điện thoại, Email -->
             <div class="row">
                 <div class="col-md-6 mb-3">
-                    <label asp-for="Phone" class="form-label">Số điện thoại</label>
-                    <input asp-for="Phone" type="tel" class="form-control" maxlength="20" />
+                    <label for="Phone" class="form-label fw-semibold">Số điện thoại</label>
+                    <input type="text" asp-for="Phone" class="form-control"
+                           maxlength="50" placeholder="Nhập số điện thoại" />
+                    <span asp-validation-for="Phone" class="text-danger d-block"></span>
                 </div>
                 <div class="col-md-6 mb-3">
-                    <label asp-for="Email" class="form-label">Email</label>
-                    <input asp-for="Email" type="email" class="form-control" maxlength="254" />
+                    <label for="Email" class="form-label fw-semibold">Email</label>
+                    <input type="email" asp-for="Email" class="form-control"
+                           maxlength="150" placeholder="Nhập địa chỉ email" />
+                    <span asp-validation-for="Email" class="text-danger d-block"></span>
                 </div>
             </div>
 
+            <!-- Website -->
             <div class="mb-3">
-                <label asp-for="Website" class="form-label">Website</label>
-                <input asp-for="Website" type="url" class="form-control" maxlength="300" />
+                <label for="Website" class="form-label fw-semibold">Website</label>
+                <input type="text" asp-for="Website" class="form-control"
+                       maxlength="200" placeholder="Nhập địa chỉ website (vd: https://...)" />
+                <span asp-validation-for="Website" class="text-danger d-block"></span>
             </div>
 
-            <div class="form-check mb-3">
-                <input asp-for="IsActive" class="form-check-input" />
-                <label asp-for="IsActive" class="form-check-label">Đang sử dụng</label>
+            <!-- Đang hoạt động -->
+            <div class="form-check form-switch">
+                <input type="checkbox" id="IsActive" name="IsActive" value="true"
+                       class="form-check-input" role="switch" @(Model.IsActive ? "checked" : "") />
+                <label for="IsActive" class="form-check-label">Đang hoạt động</label>
             </div>
+        </div>
 
-            <button type="submit" class="btn btn-primary">Lưu</button>
-            <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
-        </form>
-    </div>
+        <!-- Nút Lưu, Bỏ qua: lệch phải -->
+        <div class="card-footer d-flex justify-content-end gap-2">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-floppy"></i> Lưu
+            </button>
+            <a href="/Publisher" class="btn btn-secondary">
+                <i class="bi bi-x-lg"></i> Bỏ qua
+            </a>
+        </div>
+    </form>
 </div>

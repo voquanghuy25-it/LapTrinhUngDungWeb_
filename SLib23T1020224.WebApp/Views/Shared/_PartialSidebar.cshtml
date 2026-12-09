@@ -85,18 +85,21 @@
                                 <p>Quản lý sách</p>
                             </a>
                         </li>
-                        <li class="nav-item">
-                            <a href="~/Member" class="nav-link">
-                                <i class="nav-icon bi bi-people"></i>
-                                <p>Quản lý độc giả</p>
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a href="~/Employee" class="nav-link">
-                                <i class="nav-icon bi bi-person-workspace"></i>
-                                <p>Quản lý nhân viên</p>
-                            </a>
-                        </li>
+                        @if (User.IsInRole(WebUserRoles.Administrator))
+                        {
+                            <li class="nav-item">
+                                <a href="~/Member" class="nav-link">
+                                    <i class="nav-icon bi bi-people"></i>
+                                    <p>Quản lý độc giả</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="~/Employee" class="nav-link">
+                                    <i class="nav-icon bi bi-person-workspace"></i>
+                                    <p>Quản lý nhân viên</p>
+                                </a>
+                            </li>
+                        }
                         <li class="nav-item">
                             <a href="~/Borrowing" class="nav-link">
                                 <i class="nav-icon bi bi-box-arrow-up-right"></i>

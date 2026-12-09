@@ -1,0 +1,58 @@
+﻿@using SLib23T1020224.Models.DTOs
+@model BookDTO
+@{
+    ViewBag.Title = "Xóa đầu sách";
+}
+
+<div class="card card-danger card-outline col-lg-8 mx-auto">
+    <div class="card-header">
+        <h3 class="card-title fw-bold text-danger">
+            <i class="bi bi-exclamation-triangle-fill me-1"></i> Xác nhận xóa đầu sách
+        </h3>
+    </div>
+
+    <form method="post" action="~/Book/Delete/@Model.BookId">
+        <div class="card-body">
+            <!-- Lỗi khi xóa (ví dụ: còn bản sao đang được mượn) -->
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+            <div class="alert alert-warning">
+                Đây là <b>xóa mềm</b>: đầu sách sẽ ngừng lưu hành và ẩn khỏi danh sách,
+                dữ liệu lịch sử mượn trả vẫn được giữ nguyên.
+                Bạn có chắc chắn muốn xóa đầu sách <strong>@Model.Title</strong> không?
+            </div>
+
+            <dl class="row mb-0">
+                <dt class="col-sm-4">Mã ISBN:</dt>
+                <dd class="col-sm-8">@Model.ISBN</dd>
+
+                <dt class="col-sm-4">Tên đầu sách:</dt>
+                <dd class="col-sm-8 fw-bold">@Model.Title</dd>
+
+                <dt class="col-sm-4">Tác giả:</dt>
+                <dd class="col-sm-8">@Model.Authors</dd>
+
+                <dt class="col-sm-4">Phân loại:</dt>
+                <dd class="col-sm-8">@Model.Categories</dd>
+
+                <dt class="col-sm-4">Nhà xuất bản:</dt>
+                <dd class="col-sm-8">@Model.PublisherName @(Model.PublicationYear.HasValue ? $"({Model.PublicationYear})" : "")</dd>
+
+                <dt class="col-sm-4">Ngôn ngữ:</dt>
+                <dd class="col-sm-8">@Model.LanguageName</dd>
+
+                <dt class="col-sm-4">Số bản sao hiện có:</dt>
+                <dd class="col-sm-8"><span class="badge bg-info text-dark">@Model.TotalCopies bản sao</span></dd>
+            </dl>
+        </div>
+
+        <div class="card-footer d-flex justify-content-end gap-2">
+            <button type="submit" class="btn btn-danger">
+                <i class="bi bi-trash"></i> Xóa đầu sách
+            </button>
+            <a href="~/Book" class="btn btn-secondary">
+                <i class="bi bi-x-lg"></i> Bỏ qua
+            </a>
+        </div>
+    </form>
+</div>

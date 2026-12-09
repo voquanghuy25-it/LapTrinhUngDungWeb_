@@ -1,3 +1,234 @@
-﻿@{
+﻿@using Microsoft.AspNetCore.Mvc.Rendering
+@using SLib23T1020224.Models.DTOs
+@using SLib23T1020224.Models.Constants
+@model PagedResult<MemberDTO>
+@{
+    var Statuses = new (string Value, string Text)[]
+    {
+        (DatabaseConstants.MEMBERS_MEMBERSTATUS_ACTIVE, "Đang hoạt động"),
+        (DatabaseConstants.MEMBERS_MEMBERSTATUS_SUSPENDED, "Tạm khóa"),
+        (DatabaseConstants.MEMBERS_MEMBERSTATUS_EXPIRED, "Hết hạn"),
+        (DatabaseConstants.MEMBERS_MEMBERSTATUS_CLOSED, "Đã đóng")
+    };
+    string StatusText(string? s) => Statuses.FirstOrDefault(x => x.Value == s).Text ?? (s ?? "");
+    string StatusBadge(string? s) => s switch
+    {
+        DatabaseConstants.MEMBERS_MEMBERSTATUS_ACTIVE => "bg-success",
+        DatabaseConstants.MEMBERS_MEMBERSTATUS_SUSPENDED => "bg-warning text-dark",
+        DatabaseConstants.MEMBERS_MEMBERSTATUS_EXPIRED => "bg-secondary",
+        DatabaseConstants.MEMBERS_MEMBERSTATUS_CLOSED => "bg-dark",
+        _ => "bg-light text-dark"
+    };
+
     ViewBag.Title = "Quản lý độc giả";
+
+    string searchValue = ViewBag.SearchValue as string ?? "";
+    int memberTypeId = ViewBag.MemberTypeId is int t ? t : 0;
+    string memberStatus = ViewBag.MemberStatus as string ?? "";
+    var memberTypes = ViewBag.MemberTypes as List<SelectListItem> ?? new List<SelectListItem>();
+
+    string returnUrl = Context.Request.Path.Value + Context.Request.QueryString.Value;
+
+    string PageUrl(int p) => Url.Action("Index", new
+    {
+        page = p,
+        searchValue = string.IsNullOrEmpty(searchValue) ? null : searchValue,
+        memberTypeId = memberTypeId == 0 ? (int?)null : memberTypeId,
+        memberStatus = string.IsNullOrEmpty(memberStatus) ? null : memberStatus
+    })!;
+
+    int pageCount = Model.PageCount;
+    int startPage = Math.Max(1, Model.Page - 2);
+    int endPage = Math.Min(pageCount, Model.Page + 2);
 }
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="card card-primary card-outline">
+    <div class="card-body">
+        <!-- Bộ lọc và nút Bổ sung -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <form method="get" action="/Member" class="d-flex flex-wrap gap-2 flex-grow-1">
+                <input type="text" name="searchValue" value="@searchValue" class="form-control"
+                       style="max-width: 280px;" placeholder="Nhập tên độc giả cần tìm..." />
+
+                <select name="memberTypeId" class="form-select" style="max-width: 200px;">
+                    <option value="0">-- Tất cả loại độc giả --</option>
+                    @foreach (var mt in memberTypes)
+                    {
+                        <option value="@mt.Value" selected="@(mt.Value == memberTypeId.ToString())">@mt.Text</option>
+                    }
+                </select>
+
+                <select name="memberStatus" class="form-select" style="max-width: 200px;">
+                    <option value="">-- Tất cả trạng thái --</option>
+                    @foreach (var s in Statuses)
+                    {
+                        <option value="@s.Value" selected="@(s.Value == memberStatus)">@s.Text</option>
+                    }
+                </select>
+
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-search"></i> Search
+                </button>
+            </form>
+
+            <a href="~/Member/Create" class="btn btn-success">
+                <i class="bi bi-plus-lg"></i> Bổ sung
+            </a>
+        </div>
+
+        <p class="text-muted mb-2">
+            Tìm thấy <strong>@Model.TotalCount</strong> độc giả
+            @if (pageCount > 0)
+            {
+                <span>(trang <strong>@Model.Page</strong> / <strong>@pageCount</strong>)</span>
+            }
+        </p>
+
+        <!-- Bảng dữ liệu độc giả -->
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Mã thẻ</th>
+                        <th>Họ và tên</th>
+                        <th>Loại độc giả</th>
+                        <th>Email / Điện thoại</th>
+                        <th>Ngày đăng ký</th>
+                        <th>Ngày hết hạn</th>
+                        <th class="text-center">Trạng thái</th>
+                        <th class="text-end" style="width: 210px;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Items.Any())
+                    {
+                        <tr>
+                            <td colspan="8" class="text-center text-muted py-4">
+                                Không có dữ liệu độc giả phù hợp.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var item in Model.Items)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@item.MemberCode</td>
+                                <td>
+                                    <div>@item.FullName</div>
+                                    @if (!string.IsNullOrWhiteSpace(item.Organization))
+                                    {
+                                        <small class="text-muted">@item.Organization</small>
+                                    }
+                                </td>
+                                <td>@item.MemberTypeName</td>
+                                <td>
+                                    @if (!string.IsNullOrWhiteSpace(item.Email))
+                                    {
+                                        <div>@item.Email</div>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(item.Phone))
+                                    {
+                                        <small class="text-muted">@item.Phone</small>
+                                    }
+                                </td>
+                                <td>@item.RegisteredAt.ToString("dd/MM/yyyy")</td>
+                                <td>@item.ExpiredAt?.ToString("dd/MM/yyyy")</td>
+                                <td class="text-center">
+                                    <span class="badge @StatusBadge(item.MemberStatus)">
+                                        @StatusText(item.MemberStatus)
+                                    </span>
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <!-- Sửa thông tin -->
+                                    <a href="~/Member/Edit/@item.MemberId" class="btn btn-sm btn-primary" title="Cập nhật thông tin">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </a>
+
+                                    <!-- Gia hạn thẻ (trừ thẻ đã đóng) -->
+                                    @if (item.MemberStatus != DatabaseConstants.MEMBERS_MEMBERSTATUS_CLOSED)
+                                    {
+                                        <a href="~/Member/Renew/@item.MemberId" class="btn btn-sm btn-info" title="Gia hạn thẻ">
+                                            <i class="bi bi-calendar-plus"></i>
+                                        </a>
+                                    }
+
+                                    <!-- Khóa / Mở khóa thẻ -->
+                                    @if (item.MemberStatus == DatabaseConstants.MEMBERS_MEMBERSTATUS_ACTIVE)
+                                    {
+                                        <form method="post" action="~/Member/Lock/@item.MemberId" class="d-inline"
+                                              onsubmit="return confirm('Khóa thẻ độc giả @item.FullName?');">
+                                            <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                            <button type="submit" class="btn btn-sm btn-warning" title="Khóa thẻ">
+                                                <i class="bi bi-lock"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                    else if (item.MemberStatus == DatabaseConstants.MEMBERS_MEMBERSTATUS_SUSPENDED)
+                                    {
+                                        <form method="post" action="~/Member/Unlock/@item.MemberId" class="d-inline"
+                                              onsubmit="return confirm('Mở khóa thẻ độc giả @item.FullName?');">
+                                            <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                            <button type="submit" class="btn btn-sm btn-success" title="Mở khóa thẻ">
+                                                <i class="bi bi-unlock"></i>
+                                            </button>
+                                        </form>
+                                    }
+
+                                    <!-- Xóa độc giả -->
+                                    <a href="~/Member/Delete/@item.MemberId" class="btn btn-sm btn-danger" title="Xóa độc giả">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Phân trang -->
+        @if (pageCount > 1)
+        {
+            <nav aria-label="Phân trang độc giả">
+                <ul class="pagination justify-content-center mb-0">
+                    <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                        <a class="page-link" href="@PageUrl(1)">&laquo;</a>
+                    </li>
+                    <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                        <a class="page-link" href="@PageUrl(Model.Page - 1)">&lsaquo;</a>
+                    </li>
+
+                    @for (int p = startPage; p <= endPage; p++)
+                    {
+                        <li class="page-item @(p == Model.Page ? "active" : "")">
+                            <a class="page-link" href="@PageUrl(p)">@p</a>
+                        </li>
+                    }
+
+                    <li class="page-item @(Model.Page >= pageCount ? "disabled" : "")">
+                        <a class="page-link" href="@PageUrl(Model.Page + 1)">&rsaquo;</a>
+                    </li>
+                    <li class="page-item @(Model.Page >= pageCount ? "disabled" : "")">
+                        <a class="page-link" href="@PageUrl(pageCount)">&raquo;</a>
+                    </li>
+                </ul>
+            </nav>
+        }
+    </div>
+</div>

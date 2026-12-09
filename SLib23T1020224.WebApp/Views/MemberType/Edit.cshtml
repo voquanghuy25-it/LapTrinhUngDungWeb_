@@ -1,45 +1,57 @@
 ﻿@model SLib23T1020224.Models.Entities.MemberType
+<div class="card card-primary card-outline">
+    <form method="post" action="~/MemberType/SaveData" novalidate>
 
-@{
-    ViewData["Title"] = "Chỉnh sửa loại độc giả";
-}
+        <div class="card-body">
 
-<h1>Chỉnh sửa loại độc giả</h1>
-
-<div class="row">
-    <div class="col-md-6">
-        <form asp-action="Edit" method="post">
-            <div asp-validation-summary="All" class="text-danger"></div>
+            <!-- Lỗi nghiệp vụ không gắn với ô nhập nào (do tầng Service ném ra) -->
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
             <input type="hidden" asp-for="MemberTypeId" />
 
             <div class="mb-3">
-                <label asp-for="TypeName" class="form-label">Tên loại độc giả</label>
-                <input asp-for="TypeName" class="form-control" maxlength="100" />
+                <label for="TypeName" class="form-label fw-semibold">Tên loại độc giả <span class="text-danger">*</span></label>
+                <input type="text" asp-for="TypeName" class="form-control"
+                       maxlength="100" placeholder="Nhập tên loại độc giả" required />
+                <span asp-validation-for="TypeName" class="text-danger d-block"></span>
             </div>
 
             <div class="row">
                 <div class="col-md-4 mb-3">
-                    <label asp-for="MaxActiveLoans" class="form-label">Số sách được mượn tối đa</label>
-                    <input asp-for="MaxActiveLoans" type="number" class="form-control" min="0" />
+                    <label for="MaxActiveLoans" class="form-label fw-semibold">Số sách mượn tối đa <span class="text-danger">*</span></label>
+                    <input type="number" asp-for="MaxActiveLoans" class="form-control" min="0" required />
+                    <span asp-validation-for="MaxActiveLoans" class="text-danger d-block"></span>
                 </div>
                 <div class="col-md-4 mb-3">
-                    <label asp-for="LoanPeriodDays" class="form-label">Số ngày mượn mỗi lượt</label>
-                    <input asp-for="LoanPeriodDays" type="number" class="form-control" min="1" />
+                    <label for="LoanPeriodDays" class="form-label fw-semibold">Số ngày mượn mỗi lượt <span class="text-danger">*</span></label>
+                    <input type="number" asp-for="LoanPeriodDays" class="form-control" min="1" required />
+                    <span asp-validation-for="LoanPeriodDays" class="text-danger d-block"></span>
                 </div>
                 <div class="col-md-4 mb-3">
-                    <label asp-for="MaxRenewals" class="form-label">Số lần gia hạn tối đa</label>
-                    <input asp-for="MaxRenewals" type="number" class="form-control" min="0" />
+                    <label for="MaxRenewals" class="form-label fw-semibold">Số lần gia hạn tối đa <span class="text-danger">*</span></label>
+                    <input type="number" asp-for="MaxRenewals" class="form-control" min="0" required />
+                    <span asp-validation-for="MaxRenewals" class="text-danger d-block"></span>
                 </div>
             </div>
 
-            <div class="form-check mb-3">
-                <input asp-for="IsActive" class="form-check-input" />
-                <label asp-for="IsActive" class="form-check-label">Đang sử dụng</label>
+            <!-- Đang hoạt động -->
+            <div class="form-check form-switch">
+                <input type="checkbox" id="IsActive" name="IsActive" value="true"
+                       class="form-check-input" role="switch" @(Model.IsActive ? "checked" : "") />
+                <label for="IsActive" class="form-check-label">Đang hoạt động</label>
             </div>
 
-            <button type="submit" class="btn btn-primary">Lưu</button>
-            <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
-        </form>
-    </div>
+        </div>
+
+        <!-- Nút Lưu, Bỏ qua: lệch phải -->
+        <div class="card-footer d-flex justify-content-end gap-2">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-floppy"></i> Lưu
+            </button>
+            <a href="~/MemberType" class="btn btn-secondary">
+                <i class="bi bi-x-lg"></i> Bỏ qua
+            </a>
+        </div>
+
+    </form>
 </div>

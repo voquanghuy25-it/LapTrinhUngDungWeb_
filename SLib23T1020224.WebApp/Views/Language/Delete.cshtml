@@ -1,43 +1,44 @@
 ﻿@model SLib23T1020224.Models.Entities.Language
-
 @{
-    ViewData["Title"] = "Xóa ngôn ngữ";
-    var inUsed = (bool?)ViewBag.InUsed ?? false;
+    ViewBag.Title = "Xóa ngôn ngữ";
 }
+<div class="card card-danger card-outline">
+    <form method="post" action="~/Language/Delete/@Model.LanguageId">
+        <div class="card-body">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
-<h1>Xóa ngôn ngữ</h1>
+            <div class="alert alert-warning">
+                Bạn có chắc chắn muốn xóa ngôn ngữ <strong>@Model.LanguageName</strong> không?
+            </div>
 
-<div asp-validation-summary="All" class="text-danger"></div>
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Mã ngôn ngữ:</dt>
+                <dd class="col-sm-9">@Model.LanguageCode</dd>
 
-@if (inUsed)
-{
-    <div class="alert alert-warning">
-        Ngôn ngữ này đã có sách nên không thể xóa.
-    </div>
-}
-else
-{
-    <p class="lead">Bạn có chắc chắn muốn xóa ngôn ngữ này không?</p>
-}
+                <dt class="col-sm-3">Tên ngôn ngữ:</dt>
+                <dd class="col-sm-9">@Model.LanguageName</dd>
 
-<dl class="row">
-    <dt class="col-sm-3">Mã</dt>
-    <dd class="col-sm-9">@Model.LanguageId</dd>
+                <dt class="col-sm-3">Đang hoạt động:</dt>
+                <dd class="col-sm-9">
+                    @if (Model.IsActive)
+                    {
+                        <span class="badge bg-success">Có</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-danger">Không</span>
+                    }
+                </dd>
+            </dl>
+        </div>
 
-    <dt class="col-sm-3">Mã ngôn ngữ (ví dụ: vi, en)</dt>
-    <dd class="col-sm-9">@Model.LanguageCode</dd>
-
-    <dt class="col-sm-3">Tên ngôn ngữ</dt>
-    <dd class="col-sm-9">@Model.LanguageName</dd>
-
-    <dt class="col-sm-3">Trạng thái</dt>
-    <dd class="col-sm-9">@(Model.IsActive ? "Đang sử dụng" : "Ngừng sử dụng")</dd>
-</dl>
-
-<form asp-action="Delete" asp-route-id="@Model.LanguageId" method="post">
-    @if (!inUsed)
-    {
-        <button type="submit" class="btn btn-danger">Xóa</button>
-    }
-    <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
-</form>
+        <div class="card-footer d-flex justify-content-end gap-2">
+            <button type="submit" class="btn btn-danger">
+                <i class="bi bi-trash"></i> Xóa dữ liệu
+            </button>
+            <a href="~/Language" class="btn btn-secondary">
+                <i class="bi bi-x-lg"></i> Bỏ qua
+            </a>
+        </div>
+    </form>
+</div>

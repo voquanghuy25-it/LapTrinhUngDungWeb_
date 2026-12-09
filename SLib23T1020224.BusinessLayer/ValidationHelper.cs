@@ -68,10 +68,25 @@ internal static class ValidationHelper
     /// Kiểm tra định dạng số điện thoại (6 đến 20 ký tự gồm chữ số, khoảng trắng và các ký tự <c>+ - ( ) .</c>).
     /// </summary>
     /// <param name="phone">Số điện thoại cần kiểm tra.</param>
+    /// <summary>
+    /// Kiểm tra số điện thoại Việt Nam. Cho phép nhập có khoảng trắng, dấu chấm, gạch ngang, ngoặc
+    /// và đầu số quốc tế (+84 hoặc 84). Sau khi chuẩn hóa phải là:
+    /// di động 10 chữ số (đầu 03, 05, 07, 08, 09) hoặc điện thoại bàn 11 chữ số (đầu 02).
+    /// </summary>
+    /// <param name="phone">Số điện thoại cần kiểm tra.</param>
     public static void ValidatePhone(string phone)
     {
-        if (!Regex.IsMatch(phone, @"^[0-9+\-\s().]{6,20}$"))
-            throw new Exception("Số điện thoại không hợp lệ.");
+        // Bỏ các ký tự trình bày: khoảng trắng . - ( )
+        string digits = Regex.Replace(phone.Trim(), @"[\s.\-()]", "");
+
+        // Đổi đầu số quốc tế về dạng 0xxxxxxxxx
+        if (digits.StartsWith("+84"))
+            digits = "0" + digits.Substring(3);
+        else if (digits.StartsWith("84") && (digits.Length == 11 || digits.Length == 12))
+            digits = "0" + digits.Substring(2);
+
+        if (!Regex.IsMatch(digits, @"^(0[35789]\d{8}|02\d{9})$"))
+            throw new Exception("Số điện thoại không hợp lệ. Di động gồm 10 chữ số (ví dụ 0912345678)");
     }
 
     /// <summary>

@@ -1,44 +1,56 @@
 ﻿@using Microsoft.AspNetCore.Mvc.Rendering
 @model SLib23T1020224.Models.Entities.Category
-
 @{
-    ViewData["Title"] = "Chỉnh sửa thể loại";
     var parents = ViewBag.ParentCategories as List<SelectListItem> ?? new List<SelectListItem>();
 }
+<div class="card card-primary card-outline">
+    <form method="post" action="~/Category/SaveData" novalidate>
 
-<h1>Chỉnh sửa thể loại</h1>
+        <div class="card-body">
 
-<div class="row">
-    <div class="col-md-6">
-        <form asp-action="Edit" method="post">
-            <div asp-validation-summary="All" class="text-danger"></div>
+            <!-- Lỗi nghiệp vụ không gắn với ô nhập nào (do tầng Service ném ra) -->
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
             <input type="hidden" asp-for="CategoryId" />
 
             <div class="mb-3">
-                <label asp-for="CategoryName" class="form-label">Tên thể loại</label>
-                <input asp-for="CategoryName" class="form-control" maxlength="150" />
+                <label for="CategoryName" class="form-label fw-semibold">Tên thể loại <span class="text-danger">*</span></label>
+                <input type="text" asp-for="CategoryName" class="form-control"
+                       maxlength="150" placeholder="Nhập tên thể loại" required />
+                <span asp-validation-for="CategoryName" class="text-danger d-block"></span>
             </div>
 
             <div class="mb-3">
-                <label asp-for="ParentCategoryId" class="form-label">Thể loại cha</label>
+                <label for="ParentCategoryId" class="form-label fw-semibold">Thể loại cha</label>
                 <select asp-for="ParentCategoryId" class="form-select" asp-items="parents">
                     <option value="">-- Không có (thể loại gốc) --</option>
                 </select>
             </div>
 
             <div class="mb-3">
-                <label asp-for="Description" class="form-label">Mô tả</label>
-                <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+                <label for="Description" class="form-label fw-semibold">Mô tả</label>
+                <textarea asp-for="Description" class="form-control" rows="3"
+                          placeholder="Nhập mô tả thể loại"></textarea>
             </div>
 
-            <div class="form-check mb-3">
-                <input asp-for="IsActive" class="form-check-input" />
-                <label asp-for="IsActive" class="form-check-label">Đang sử dụng</label>
+            <!-- Đang hoạt động -->
+            <div class="form-check form-switch">
+                <input type="checkbox" id="IsActive" name="IsActive" value="true"
+                       class="form-check-input" role="switch" @(Model.IsActive ? "checked" : "") />
+                <label for="IsActive" class="form-check-label">Đang hoạt động</label>
             </div>
 
-            <button type="submit" class="btn btn-primary">Lưu</button>
-            <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
-        </form>
-    </div>
+        </div>
+
+        <!-- Nút Lưu, Bỏ qua: lệch phải -->
+        <div class="card-footer d-flex justify-content-end gap-2">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-floppy"></i> Lưu
+            </button>
+            <a href="~/Category" class="btn btn-secondary">
+                <i class="bi bi-x-lg"></i> Bỏ qua
+            </a>
+        </div>
+
+    </form>
 </div>

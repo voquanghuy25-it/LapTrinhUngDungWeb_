@@ -33,6 +33,22 @@ public class CategoryService
     }
 
     /// <summary>
+    /// Tìm kiếm thể loại theo tên (không phân biệt chữ hoa, chữ thường).
+    /// </summary>
+    /// <param name="keyword">Từ khóa cần tìm; để trống thì trả về toàn bộ danh sách.</param>
+    /// <returns>Danh sách thể loại có tên chứa từ khóa.</returns>
+    public async Task<IEnumerable<Category>> SearchAsync(string? keyword)
+    {
+        var all = await _repository.ListAsync();
+        if (string.IsNullOrWhiteSpace(keyword))
+            return all;
+
+        keyword = keyword.Trim();
+        return all.Where(x =>
+            x.CategoryName.Contains(keyword, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
     /// Lấy thông tin một thể loại theo mã.
     /// </summary>
     /// <param name="id">Mã thể loại (phải lớn hơn 0).</param>

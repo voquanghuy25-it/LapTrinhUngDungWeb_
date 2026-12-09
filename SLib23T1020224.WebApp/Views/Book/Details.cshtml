@@ -1,0 +1,256 @@
+﻿@using SLib23T1020224.Models.DTOs
+@model BookDTO
+@{
+    ViewBag.Title = "Chi tiết đầu sách";
+    var copies = ViewBag.Copies as List<BookCopyDTO> ?? new List<BookCopyDTO>();
+    var recentLoans = ViewBag.RecentLoans as List<BookLoanHistoryDTO> ?? new List<BookLoanHistoryDTO>();
+
+    int onLoanCount = copies.Count(x => x.CopyStatus == "OnLoan");
+    int otherCount = copies.Count(x => x.CopyStatus != "Available" && x.CopyStatus != "OnLoan");
+}
+
+<!-- Khối 1: Thông tin đầu sách & Tồn kho -->
+<div class="card card-primary card-outline mb-3">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h3 class="card-title fw-bold mb-0">
+            <i class="bi bi-book me-1"></i> Thông tin đầu sách
+        </h3>
+        <div class="d-flex gap-2">
+            <a href="~/BookCopy?bookId=@Model.BookId" class="btn btn-sm btn-info text-white">
+                <i class="bi bi-journal-bookmark"></i> Quản lý bản sao (@Model.TotalCopies)
+            </a>
+            @if (Model.IsActive)
+            {
+                <a href="~/Book/Edit/@Model.BookId" class="btn btn-sm btn-primary">
+                    <i class="bi bi-pencil-square"></i> Cập nhật
+                </a>
+            }
+            <a href="~/Book" class="btn btn-sm btn-secondary">
+                <i class="bi bi-arrow-left"></i> Quay lại danh sách
+            </a>
+        </div>
+    </div>
+
+    <div class="card-body">
+        <div class="row g-4">
+            <!-- Bìa sách -->
+            <div class="col-md-3 text-center">
+                <div class="border rounded p-2 bg-light d-flex align-items-center justify-content-center" style="min-height: 260px;">
+                    @if (!string.IsNullOrWhiteSpace(Model.CoverImagePath))
+                    {
+                        <img src="@Model.CoverImagePath" alt="@Model.Title" class="img-fluid rounded shadow-sm" style="max-height: 250px;" />
+                    }
+                    else
+                    {
+                        <span class="text-muted"><i class="bi bi-image fs-1 d-block"></i>Chưa có ảnh bìa</span>
+                    }
+                </div>
+            </div>
+
+            <!-- Thông tin chi tiết -->
+            <div class="col-md-9">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                    <h4 class="fw-bold mb-0">@Model.Title</h4>
+                    @if (Model.IsActive)
+                    {
+                        <span class="badge bg-success">Đang lưu hành</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">Ngừng lưu hành</span>
+                    }
+                </div>
+                @if (!string.IsNullOrWhiteSpace(Model.Subtitle))
+                {
+                    <p class="text-muted fst-italic mb-3">@Model.Subtitle</p>
+                }
+
+                <!-- 4 ô thống kê tồn kho -->
+                <div class="row g-2 my-3">
+                    <div class="col-6 col-sm-3">
+                        <div class="border rounded p-2 text-center bg-light">
+                            <div class="small text-muted">Tổng bản sao</div>
+                            <div class="fs-5 fw-bold">@Model.TotalCopies</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-sm-3">
+                        <div class="border rounded p-2 text-center bg-success-subtle">
+                            <div class="small text-success fw-semibold">Sẵn sàng</div>
+                            <div class="fs-5 fw-bold text-success">@Model.AvailableCopies</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-sm-3">
+                        <div class="border rounded p-2 text-center bg-warning-subtle">
+                            <div class="small text-warning-emphasis fw-semibold">Đang mượn</div>
+                            <div class="fs-5 fw-bold text-warning-emphasis">@onLoanCount</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-sm-3">
+                        <div class="border rounded p-2 text-center bg-secondary-subtle">
+                            <div class="small text-secondary fw-semibold">Mất / Rút kho / Đặt</div>
+                            <div class="fs-5 fw-bold text-secondary">@otherCount</div>
+                        </div>
+                    </div>
+                </div>
+
+                <dl class="row mb-0">
+                    <dt class="col-sm-3 text-muted">Mã ISBN:</dt>
+                    <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.ISBN) ? "-" : Model.ISBN)</dd>
+
+                    <dt class="col-sm-3 text-muted">Tác giả:</dt>
+                    <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.Authors) ? "-" : Model.Authors)</dd>
+
+                    <dt class="col-sm-3 text-muted">Phân loại:</dt>
+                    <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.Categories) ? "-" : Model.Categories)</dd>
+
+                    <dt class="col-sm-3 text-muted">Nhà xuất bản:</dt>
+                    <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.PublisherName) ? "-" : Model.PublisherName)</dd>
+
+                    <dt class="col-sm-3 text-muted">Ngôn ngữ:</dt>
+                    <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.LanguageName) ? "-" : Model.LanguageName)</dd>
+
+                    <dt class="col-sm-3 text-muted">Năm / Lần XB:</dt>
+                    <dd class="col-sm-9">
+                        @(Model.PublicationYear?.ToString() ?? "-")
+                        @(string.IsNullOrWhiteSpace(Model.Edition) ? "" : $" — {Model.Edition}")
+                    </dd>
+
+                    <dt class="col-sm-3 text-muted">Số trang:</dt>
+                    <dd class="col-sm-9">@(Model.PageCount?.ToString() ?? "-")</dd>
+
+                    <dt class="col-sm-3 text-muted">Mô tả tóm tắt:</dt>
+                    <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.Description) ? "-" : Model.Description)</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Khối 2: Danh sách bản sao -->
+<div class="card card-info card-outline mb-3">
+    <div class="card-header">
+        <h3 class="card-title fw-bold mb-0">
+            <i class="bi bi-upc-scan me-1"></i> Danh sách bản sao (@copies.Count)
+        </h3>
+    </div>
+    <div class="card-body table-responsive p-0">
+        <table class="table table-bordered table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th style="width: 130px;">Mã vạch</th>
+                    <th>Vị trí lưu trữ</th>
+                    <th style="width: 120px;" class="text-center">Tình trạng</th>
+                    <th style="width: 130px;" class="text-center">Trạng thái</th>
+                    <th style="width: 115px;" class="text-center">Ngày nhập</th>
+                    <th>Ghi chú</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (copies.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-3">Đầu sách này chưa có bản sao nào.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var cp in copies)
+                    {
+                        <tr>
+                            <td><code>@cp.Barcode</code></td>
+                            <td>
+                                @(string.IsNullOrEmpty(cp.LocationName) ? "Chưa xếp kệ" : $"{cp.LocationName} ({cp.LocationCode})")
+                            </td>
+                            <td class="text-center">
+                                @switch (cp.CopyCondition)
+                                {
+                                    case "New": <span class="badge bg-info text-dark">Mới</span> break;
+                                    case "Good": <span class="badge bg-primary">Tốt</span> break;
+                                    case "Fair": <span class="badge bg-secondary">Khá</span> break;
+                                    case "Damaged": <span class="badge bg-danger">Hư hỏng</span> break;
+                                    default: <span>@cp.CopyCondition</span> break;
+                                }
+                            </td>
+                            <td class="text-center">
+                                @switch (cp.CopyStatus)
+                                {
+                                    case "Available": <span class="badge bg-success">Sẵn sàng</span> break;
+                                    case "OnLoan": <span class="badge bg-warning text-dark">Đang mượn</span> break;
+                                    case "Reserved": <span class="badge bg-info text-dark">Đã đặt trước</span> break;
+                                    case "Lost": <span class="badge bg-danger">Bị mất</span> break;
+                                    case "Withdrawn": <span class="badge bg-dark">Rút khỏi kho</span> break;
+                                    default: <span>@cp.CopyStatus</span> break;
+                                }
+                            </td>
+                            <td class="text-center">@(cp.AcquisitionDate?.ToString("dd/MM/yyyy") ?? "-")</td>
+                            <td class="small">@(string.IsNullOrWhiteSpace(cp.Notes) ? "-" : cp.Notes)</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Khối 3: 10 lượt mượn gần nhất -->
+<div class="card card-secondary card-outline">
+    <div class="card-header">
+        <h3 class="card-title fw-bold mb-0">
+            <i class="bi bi-clock-history me-1"></i> 10 lượt mượn gần nhất
+        </h3>
+    </div>
+    <div class="card-body table-responsive p-0">
+        <table class="table table-bordered table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th style="width: 120px;">Mã phiếu</th>
+                    <th style="width: 120px;">Mã vạch</th>
+                    <th>Độc giả</th>
+                    <th style="width: 135px;" class="text-center">Ngày mượn</th>
+                    <th style="width: 135px;" class="text-center">Hạn trả</th>
+                    <th style="width: 135px;" class="text-center">Ngày trả</th>
+                    <th style="width: 125px;" class="text-center">Trạng thái</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (recentLoans.Count == 0)
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-3">Đầu sách này chưa có lượt mượn nào.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var ln in recentLoans)
+                    {
+                        <tr>
+                            <td><code>@ln.LoanCode</code></td>
+                            <td><code>@ln.Barcode</code></td>
+                            <td>@ln.MemberFullName <small class="text-muted">(@ln.MemberCode)</small></td>
+                            <td class="text-center">@ln.BorrowedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td class="text-center">@ln.DueAt.ToString("dd/MM/yyyy")</td>
+                            <td class="text-center">@(ln.ReturnedAt?.ToString("dd/MM/yyyy HH:mm") ?? "-")</td>
+                            <td class="text-center">
+                                @switch (ln.ItemStatus)
+                                {
+                                    case "Borrowed":
+                                        <span class="badge bg-warning text-dark">Đang mượn</span>
+                                        break;
+                                    case "Returned":
+                                        <span class="badge bg-success">Đã trả</span>
+                                        break;
+                                    case "Lost":
+                                        <span class="badge bg-danger">Báo mất</span>
+                                        break;
+                                    default:
+                                        <span>@ln.ItemStatus</span>
+                                        break;
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

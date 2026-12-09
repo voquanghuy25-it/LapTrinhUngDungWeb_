@@ -1,46 +1,46 @@
 ﻿@model SLib23T1020224.Models.Entities.Author
+<div class="card card-danger card-outline">
+    <form method="post" action="~/Author/Delete">
 
-@{
-    ViewData["Title"] = "Xóa tác giả";
-    var inUsed = (bool?)ViewBag.InUsed ?? false;
-}
+        <div class="card-body">
 
-<h1>Xóa tác giả</h1>
+            <!-- Câu hỏi xác nhận -->
+            <div class="d-flex align-items-start gap-3">
+                <i class="bi bi-exclamation-triangle-fill text-danger fs-1"></i>
+                <div>
+                    <h5 class="mb-2">Bạn có chắc chắn muốn xóa tác giả này không?</h5>
+                    <p class="text-muted mb-0">Thao tác này không thể hoàn tác.</p>
+                </div>
+            </div>
 
-<div asp-validation-summary="All" class="text-danger"></div>
+            <hr />
 
-@if (inUsed)
-{
-    <div class="alert alert-warning">
-        Tác giả này đang được liên kết với các đầu sách nên không thể xóa.
-    </div>
-}
-else
-{
-    <p class="lead">Bạn có chắc chắn muốn xóa tác giả này không?</p>
-}
+            <!-- Thông tin tác giả sắp bị xóa -->
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Tên tác giả</dt>
+                <dd class="col-sm-9">@Model.AuthorName</dd>
 
-<dl class="row">
-    <dt class="col-sm-3">Mã</dt>
-    <dd class="col-sm-9">@Model.AuthorId</dd>
+                <dt class="col-sm-3">Ngày sinh</dt>
+                <dd class="col-sm-9">@Model.BirthDate</dd>
 
-    <dt class="col-sm-3">Tên tác giả</dt>
-    <dd class="col-sm-9">@Model.AuthorName</dd>
+                <dt class="col-sm-3">Ngày mất</dt>
+                <dd class="col-sm-9">@Model.DeathDate</dd>
+            </dl>
 
-    <dt class="col-sm-3">Ngày sinh</dt>
-    <dd class="col-sm-9">@(Model.BirthDate?.ToString("dd/MM/yyyy"))</dd>
+            <!-- Mã tác giả cần xóa -->
+            <input type="hidden" name="id" value="@Model.AuthorId" />
 
-    <dt class="col-sm-3">Ngày mất</dt>
-    <dd class="col-sm-9">@(Model.DeathDate?.ToString("dd/MM/yyyy"))</dd>
+        </div>
 
-    <dt class="col-sm-3">Trạng thái</dt>
-    <dd class="col-sm-9">@(Model.IsActive ? "Đang sử dụng" : "Ngừng sử dụng")</dd>
-</dl>
+        <!-- Nút Xóa, Bỏ qua: lệch phải -->
+        <div class="card-footer d-flex justify-content-end gap-2">
+            <button type="submit" class="btn btn-danger">
+                <i class="bi bi-trash"></i> Xóa
+            </button>
+            <a href="/Author" class="btn btn-secondary">
+                <i class="bi bi-x-lg"></i> Bỏ qua
+            </a>
+        </div>
 
-<form asp-action="Delete" asp-route-id="@Model.AuthorId" method="post">
-    @if (!inUsed)
-    {
-        <button type="submit" class="btn btn-danger">Xóa</button>
-    }
-    <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
-</form>
+    </form>
+</div>

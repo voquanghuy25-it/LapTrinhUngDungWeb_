@@ -1,3 +1,229 @@
-﻿@{
-    ViewBag.Title = "Danh sách sách";
+﻿@using Microsoft.AspNetCore.Mvc.Rendering
+@using SLib23T1020224.Models.DTOs
+@model PagedResult<BookDTO>
+@{
+    ViewBag.Title = "Quản lý đầu sách";
+    string searchValue = ViewBag.SearchValue as string ?? "";
+    int categoryId = ViewBag.CategoryId is int c ? c : 0;
+    int publisherId = ViewBag.PublisherId is int p ? p : 0;
+    int languageId = ViewBag.LanguageId is int l ? l : 0;
+    string stockStatus = ViewBag.StockStatus as string ?? "";
+
+    var categories = ViewBag.Categories as List<SelectListItem> ?? new List<SelectListItem>();
+    var publishers = ViewBag.Publishers as List<SelectListItem> ?? new List<SelectListItem>();
+    var languages = ViewBag.Languages as List<SelectListItem> ?? new List<SelectListItem>();
+
+    string PageUrl(int pg) => Url.Action("Index", new
+    {
+        page = pg,
+        searchValue = string.IsNullOrEmpty(searchValue) ? null : searchValue,
+        categoryId = categoryId == 0 ? (int?)null : categoryId,
+        publisherId = publisherId == 0 ? (int?)null : publisherId,
+        languageId = languageId == 0 ? (int?)null : languageId,
+        stockStatus = string.IsNullOrEmpty(stockStatus) ? null : stockStatus
+    })!;
+
+    int pageCount = Model.PageCount;
+    int startPage = Math.Max(1, Model.Page - 2);
+    int endPage = Math.Min(pageCount, Model.Page + 2);
 }
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="card card-primary card-outline">
+    <div class="card-body">
+        <!-- Bộ lọc và nút Bổ sung -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <form method="get" action="~/Book" class="d-flex flex-wrap gap-2 flex-grow-1">
+                <select name="categoryId" class="form-select" style="max-width: 185px;">
+                    <option value="0">-- Tất cả phân loại --</option>
+                    @foreach (var item in categories)
+                    {
+                        <option value="@item.Value" selected="@(item.Value == categoryId.ToString())">@item.Text</option>
+                    }
+                </select>
+                <select name="publisherId" class="form-select" style="max-width: 185px;">
+                    <option value="0">-- Tất cả NXB --</option>
+                    @foreach (var item in publishers)
+                    {
+                        <option value="@item.Value" selected="@(item.Value == publisherId.ToString())">@item.Text</option>
+                    }
+                </select>
+                <select name="languageId" class="form-select" style="max-width: 165px;">
+                    <option value="0">-- Tất cả ngôn ngữ --</option>
+                    @foreach (var item in languages)
+                    {
+                        <option value="@item.Value" selected="@(item.Value == languageId.ToString())">@item.Text</option>
+                    }
+                </select>
+                <select name="stockStatus" class="form-select" style="max-width: 185px;">
+                    <option value="" selected="@(stockStatus == "")">-- Tất cả tồn kho --</option>
+                    <option value="available" selected="@(stockStatus == "available")">Còn sách</option>
+                    <option value="out_of_stock" selected="@(stockStatus == "out_of_stock")">Hết sách</option>
+                    <option value="no_copies" selected="@(stockStatus == "no_copies")">Chưa có bản sao</option>
+                </select>
+                <input type="text" name="searchValue" value="@searchValue" class="form-control"
+                       style="max-width: 260px;" placeholder="Tên sách, ISBN hoặc tác giả..." />
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-search"></i> Tìm kiếm
+                </button>
+            </form>
+            <a href="~/Book/Create" class="btn btn-success">
+                <i class="bi bi-plus-lg"></i> Bổ sung
+            </a>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+            <p class="text-muted mb-0">
+                Tìm thấy <strong>@Model.TotalCount</strong> đầu sách
+                @if (pageCount > 0)
+                {
+                    <span>(trang <strong>@Model.Page</strong> / <strong>@pageCount</strong>)</span>
+                }
+            </p>
+            <div class="small text-muted">
+                Tồn kho:
+                <span class="badge bg-success">Còn nhiều</span>
+                <span class="badge bg-warning text-dark">Sắp hết (&le;2)</span>
+                <span class="badge bg-danger">Hết sách</span>
+                <span class="badge bg-secondary">Chưa có bản sao</span>
+            </div>
+        </div>
+
+        <!-- Bảng dữ liệu -->
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 130px;">ISBN</th>
+                        <th>Tên đầu sách</th>
+                        <th>Tác giả</th>
+                        <th>Phân loại</th>
+                        <th>Nhà xuất bản</th>
+                        <th>Ngôn ngữ</th>
+                        <th class="text-center" style="width: 80px;">Năm XB</th>
+                        <th class="text-center" style="width: 120px;">Có sẵn / Tổng</th>
+                        <th class="text-end" style="width: 140px;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Items.Any())
+                    {
+                        <tr>
+                            <td colspan="9" class="text-center text-muted py-4">
+                                Không có dữ liệu đầu sách phù hợp.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var item in Model.Items)
+                        {
+                            string stockBadgeClass;
+                            string stockTitle;
+                            if (item.TotalCopies == 0)
+                            {
+                                stockBadgeClass = "bg-secondary";
+                                stockTitle = "Chưa có bản sao trong kho";
+                            }
+                            else if (item.AvailableCopies == 0)
+                            {
+                                stockBadgeClass = "bg-danger";
+                                stockTitle = "Đã hết bản sao sẵn sàng";
+                            }
+                            else if (item.AvailableCopies <= 2)
+                            {
+                                stockBadgeClass = "bg-warning text-dark";
+                                stockTitle = "Sắp hết sách sẵn sàng";
+                            }
+                            else
+                            {
+                                stockBadgeClass = "bg-success";
+                                stockTitle = "Còn nhiều bản sao sẵn sàng";
+                            }
+
+                            <tr>
+                                <td>
+                                    @if (!string.IsNullOrWhiteSpace(item.ISBN))
+                                    {
+                                        <code>@item.ISBN</code>
+                                    }
+                                </td>
+                                <td>
+                                    <a href="~/Book/Details/@item.BookId" class="fw-semibold text-decoration-none">
+                                        @item.Title
+                                    </a>
+                                    @if (!string.IsNullOrWhiteSpace(item.Subtitle))
+                                    {
+                                        <div class="small text-muted">@item.Subtitle</div>
+                                    }
+                                </td>
+                                <td>@item.Authors</td>
+                                <td>@item.Categories</td>
+                                <td>@item.PublisherName</td>
+                                <td>@item.LanguageName</td>
+                                <td class="text-center">@item.PublicationYear</td>
+                                <td class="text-center">
+                                    <span class="badge @stockBadgeClass" title="@stockTitle">
+                                        @item.AvailableCopies / @item.TotalCopies
+                                    </span>
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <a href="~/BookCopy?bookId=@item.BookId" class="btn btn-sm btn-info text-white" title="Danh sách bản sao">
+                                        <i class="bi bi-journal-bookmark"></i>
+                                    </a>
+                                    <a href="~/Book/Edit/@item.BookId" class="btn btn-sm btn-primary" title="Cập nhật đầu sách">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </a>
+                                    <a href="~/Book/Delete/@item.BookId" class="btn btn-sm btn-danger" title="Xóa (ngừng lưu hành)">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Phân trang -->
+        @if (pageCount > 1)
+        {
+            <nav aria-label="Phân trang đầu sách">
+                <ul class="pagination justify-content-center mb-0">
+                    <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                        <a class="page-link" href="@PageUrl(1)">&laquo;</a>
+                    </li>
+                    <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                        <a class="page-link" href="@PageUrl(Model.Page - 1)">&lsaquo;</a>
+                    </li>
+                    @for (int pg = startPage; pg <= endPage; pg++)
+                    {
+                        <li class="page-item @(pg == Model.Page ? "active" : "")">
+                            <a class="page-link" href="@PageUrl(pg)">@pg</a>
+                        </li>
+                    }
+                    <li class="page-item @(Model.Page >= pageCount ? "disabled" : "")">
+                        <a class="page-link" href="@PageUrl(Model.Page + 1)">&rsaquo;</a>
+                    </li>
+                    <li class="page-item @(Model.Page >= pageCount ? "disabled" : "")">
+                        <a class="page-link" href="@PageUrl(pageCount)">&raquo;</a>
+                    </li>
+                </ul>
+            </nav>
+        }
+    </div>
+</div>

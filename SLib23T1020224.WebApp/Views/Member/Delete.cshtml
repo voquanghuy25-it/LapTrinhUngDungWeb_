@@ -1,0 +1,84 @@
+﻿@using SLib23T1020224.Models.DTOs
+@using SLib23T1020224.Models.Constants
+@model MemberDTO
+@{
+    // Trạng thái thẻ: giá trị lưu trong CSDL -> tên hiển thị / màu nhãn
+    var Statuses = new (string Value, string Text)[]
+    {
+        (DatabaseConstants.MEMBERS_MEMBERSTATUS_ACTIVE, "Đang hoạt động"),
+        (DatabaseConstants.MEMBERS_MEMBERSTATUS_SUSPENDED, "Tạm khóa"),
+        (DatabaseConstants.MEMBERS_MEMBERSTATUS_EXPIRED, "Hết hạn"),
+        (DatabaseConstants.MEMBERS_MEMBERSTATUS_CLOSED, "Đã đóng")
+    };
+    string StatusText(string? s) => Statuses.FirstOrDefault(x => x.Value == s).Text ?? (s ?? "");
+    string StatusBadge(string? s) => s switch
+    {
+        DatabaseConstants.MEMBERS_MEMBERSTATUS_ACTIVE => "bg-success",
+        DatabaseConstants.MEMBERS_MEMBERSTATUS_SUSPENDED => "bg-warning text-dark",
+        DatabaseConstants.MEMBERS_MEMBERSTATUS_EXPIRED => "bg-secondary",
+        DatabaseConstants.MEMBERS_MEMBERSTATUS_CLOSED => "bg-dark",
+        _ => "bg-light text-dark"
+    };
+    string GenderText(string? g) => g switch
+    {
+        DatabaseConstants.MEMBERS_GENDER_MALE => "Nam",
+        DatabaseConstants.MEMBERS_GENDER_FEMALE => "Nữ",
+        DatabaseConstants.MEMBERS_GENDER_OTHER => "Khác",
+        _ => ""
+    };
+}
+@{
+    ViewBag.Title = "Xóa độc giả";
+}
+<div class="card card-danger card-outline">
+    <form method="post" action="~/Member/Delete/@Model.MemberId">
+        <div class="card-body">
+            <!-- Lỗi khi xóa (ví dụ: độc giả đã có phiếu mượn) -->
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+            <div class="alert alert-warning">
+                Bạn có chắc chắn muốn xóa độc giả <strong>@Model.FullName</strong> không?
+            </div>
+
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Mã thẻ:</dt>
+                <dd class="col-sm-9">@Model.MemberCode</dd>
+
+                <dt class="col-sm-3">Họ và tên:</dt>
+                <dd class="col-sm-9">@Model.FullName</dd>
+
+                <dt class="col-sm-3">Loại độc giả:</dt>
+                <dd class="col-sm-9">@Model.MemberTypeName</dd>
+
+                <dt class="col-sm-3">Ngày sinh:</dt>
+                <dd class="col-sm-9">@Model.DateOfBirth?.ToString("dd/MM/yyyy")</dd>
+
+                <dt class="col-sm-3">Giới tính:</dt>
+                <dd class="col-sm-9">@GenderText(Model.Gender)</dd>
+
+                <dt class="col-sm-3">Email:</dt>
+                <dd class="col-sm-9">@Model.Email</dd>
+
+                <dt class="col-sm-3">Số điện thoại:</dt>
+                <dd class="col-sm-9">@Model.Phone</dd>
+
+                <dt class="col-sm-3">Ngày hết hạn:</dt>
+                <dd class="col-sm-9">@Model.ExpiredAt?.ToString("dd/MM/yyyy")</dd>
+
+                <dt class="col-sm-3">Trạng thái:</dt>
+                <dd class="col-sm-9">
+                    <span class="badge @StatusBadge(Model.MemberStatus)">@StatusText(Model.MemberStatus)</span>
+                </dd>
+            </dl>
+        </div>
+
+        <div class="card-footer d-flex justify-content-end gap-2">
+            <button type="submit" class="btn btn-danger">
+                <i class="bi bi-trash"></i> Xóa dữ liệu
+            </button>
+            <a href="/Member" class="btn btn-secondary">
+                <i class="bi bi-x-lg"></i> Bỏ qua
+            </a>
+        </div>
+    </form>
+</div>

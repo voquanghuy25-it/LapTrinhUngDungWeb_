@@ -1,152 +1,121 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using SLib23T1020224.BusinessLayer;
 using SLib23T1020224.Models.Entities;
+using System.Threading.Tasks;
 
 namespace SLib23T1020224.WebApp.Controllers
 {
-    /// <summary>
-    /// Điều khiển các chức năng quản lý loại độc giả: xem danh sách, xem chi tiết, thêm, sửa và xóa.
-    /// </summary>
-    public class MemberTypeController : Controller
+    [Authorize]
+    public class MemberTypeController(MemberTypeService _memberTypeService) : Controller
     {
-        private readonly MemberTypeService _service;
-
-        /// <summary>
-        /// Khởi tạo controller (đối tượng dịch vụ được cung cấp tự động nhờ Dependency Injection).
-        /// </summary>
-        /// <param name="service">Dịch vụ nghiệp vụ loại độc giả.</param>
-        public MemberTypeController(MemberTypeService service)
+        // Giao diện danh sách loại độc giả (có tìm kiếm)
+        public async Task<IActionResult> Index(string searchValue = "")
         {
-            _service = service;
+            var model = await _memberTypeService.SearchAsync(searchValue);
+            ViewBag.SearchValue = searchValue; // để ô tìm kiếm giữ lại từ khóa
+            return View(model);
         }
 
-        /// <summary>
-        /// Hiển thị danh sách loại độc giả.
-        /// </summary>
-        [HttpGet]
-        public async Task<IActionResult> Index()
-        {
-            try
-            {
-                var items = await _service.ListAsync();
-                return View(items);
-            }
-            catch (Exception ex)
-            {
-                ViewBag.LoadError = ex.Message;
-                return View(Enumerable.Empty<MemberType>());
-            }
-        }
-
-        /// <summary>
-        /// Hiển thị thông tin chi tiết của một loại độc giả.
-        /// </summary>
-        /// <param name="id">Mã loại độc giả.</param>
-        [HttpGet]
-        public async Task<IActionResult> Details(int id)
-        {
-            try
-            {
-                var item = await _service.GetAsync(id);
-                if (item == null)
-                {
-                    TempData["Error"] = "Loại độc giả không tồn tại.";
-                    return RedirectToAction(nameof(Index));
-                }
-
-                // Cho biết bản ghi có đang được dữ liệu khác sử dụng hay không
-                ViewBag.InUse = await _service.InUseAsync(id);
-                return View(item);
-            }
-            catch (Exception ex)
-            {
-                TempData["Error"] = ex.Message;
-                return RedirectToAction(nameof(Index));
-            }
-        }
-
-        /// <summary>
-        /// Mở form thêm mới (dùng chung View "Edit").
-        /// </summary>
-        [HttpGet]
+        // Giao diện để bổ sung loại độc giả mới
         public IActionResult Create()
         {
-            return View("Edit", new MemberType { MaxActiveLoans = 3, LoanPeriodDays = 14, MaxRenewals = 0, IsActive = true });
+            ViewBag.Title = "Bổ sung loại độc giả mới";
+            var model = new MemberType()
+            {
+                MemberTypeId = 0,
+                IsActive = true,
+                MaxActiveLoans = 3,
+                LoanPeriodDays = 14,
+                MaxRenewals = 0
+            };
+            return View("Edit", model);
         }
 
-        /// <summary>
-        /// Mở form cập nhật thông tin một loại độc giả.
-        /// </summary>
-        /// <param name="id">Mã loại độc giả cần sửa.</param>
-        [HttpGet]
+        // Giao diện để nhập thông tin loại độc giả cần sửa
         public async Task<IActionResult> Edit(int id)
         {
-            try
-            {
-                var item = await _service.GetAsync(id);
-                if (item == null)
-                {
-                    TempData["Error"] = "Loại độc giả không tồn tại.";
-                    return RedirectToAction(nameof(Index));
-                }
-                return View(item);
-            }
-            catch (Exception ex)
-            {
-                TempData["Error"] = ex.Message;
-                return RedirectToAction(nameof(Index));
-            }
+            ViewBag.Title = "Cập nhật thông tin loại độc giả";
+            var model = await _memberTypeService.GetAsync(id);
+            if (model == null)
+                return RedirectToAction("Index");
+
+            return View(model);
         }
 
-        /// <summary>
-        /// Lưu dữ liệu từ form: mã bằng 0 là thêm mới, ngược lại là cập nhật.
-        /// </summary>
-        /// <param name="data">Dữ liệu nhập từ form.</param>
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Save(MemberType data)
+        // Lưu dữ liệu: MemberTypeId == 0 là bổ sung mới, ngược lại là cập nhật
+        public async Task<IActionResult> SaveData(MemberType data)
         {
             try
             {
+                ViewBag.Title = data.MemberTypeId == 0 ? "Bổ sung loại độc giả mới" : "Cập nhật thông tin loại độc giả";
+                ModelState.Clear(); // Bỏ lỗi mặc định (tiếng Anh) do binding tự sinh, chỉ dùng lỗi tự viết bên dưới
+
+                // Kiểm tra dữ liệu đầu vào
+                if (string.IsNullOrWhiteSpace(data.TypeName))
+                {
+                    ModelState.AddModelError(nameof(data.TypeName), "Tên loại độc giả không được để trống!");
+                }
+                if (data.MaxActiveLoans < 0)
+                {
+                    ModelState.AddModelError(nameof(data.MaxActiveLoans), "Số sách được mượn tối đa không được nhỏ hơn 0!");
+                }
+                if (data.LoanPeriodDays <= 0)
+                {
+                    ModelState.AddModelError(nameof(data.LoanPeriodDays), "Số ngày mượn phải lớn hơn 0!");
+                }
+                if (data.MaxRenewals < 0)
+                {
+                    ModelState.AddModelError(nameof(data.MaxRenewals), "Số lần gia hạn không được nhỏ hơn 0!");
+                }
+
+                // Dựa vào giá trị của thuộc tính ModelState.IsValid để xác định dữ liệu đầu vào có hợp lệ hay không
+                if (!ModelState.IsValid)
+                {
+                    return View("Edit", data);
+                }
+
                 if (data.MemberTypeId == 0)
                 {
-                    await _service.AddAsync(data);
-                    TempData["Success"] = "Đã thêm loại độc giả thành công.";
+                    await _memberTypeService.AddAsync(data);
                 }
                 else
                 {
-                    await _service.UpdateAsync(data);
-                    TempData["Success"] = "Đã cập nhật loại độc giả thành công.";
+                    await _memberTypeService.UpdateAsync(data);
                 }
-                return RedirectToAction(nameof(Index));
+
+                return RedirectToAction("Index");
             }
             catch (Exception ex)
             {
-                // Bỏ các thông báo kiểm tra mặc định (tiếng Anh), chỉ hiện thông báo của tầng nghiệp vụ
-                ModelState.Clear();
+                // Lỗi nghiệp vụ từ tầng Service (trùng mã, sai định dạng...)
                 ModelState.AddModelError(string.Empty, ex.Message);
                 return View("Edit", data);
             }
         }
 
-        /// <summary>
-        /// Xóa một loại độc giả (chỉ xóa được khi chưa được dữ liệu khác sử dụng).
-        /// </summary>
-        /// <param name="id">Mã loại độc giả cần xóa.</param>
-        [HttpPost]
-        [ValidateAntiForgeryToken]
+        // Giao diện xác nhận xóa 1 loại độc giả (GET) và thực hiện xóa (POST)
         public async Task<IActionResult> Delete(int id)
         {
-            try
+            if (Request.Method == "POST")
             {
-                await _service.DeleteAsync(id);
-                TempData["Success"] = "Đã xóa loại độc giả thành công.";
+                try
+                {
+                    await _memberTypeService.DeleteAsync(id);
+                    return RedirectToAction("Index");
+                }
+                catch (Exception ex)
+                {
+                    // Không xóa được (ví dụ đang được sử dụng): hiện lại trang xác nhận kèm thông báo
+                    ModelState.AddModelError(string.Empty, ex.Message);
+                }
             }
-            catch (Exception ex)
-            {
-                TempData["Error"] = ex.Message;
-            }
-            return RedirectToAction(nameof(Index));
+
+            var model = await _memberTypeService.GetAsync(id);
+            if (model == null)
+                return RedirectToAction("Index");
+
+            return View(model);
         }
     }
 }

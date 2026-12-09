@@ -1,45 +1,76 @@
-﻿@model IEnumerable<SLib23T1020224.Models.Entities.Language>
+﻿@model IEnumerable<Language>
 
 @{
-    ViewBag.Title = "Danh mục ngôn ngữ";
+    ViewBag.Title = "Quản lý ngôn ngữ";
 }
 
-<p>
-    <a asp-action="Create" class="btn btn-primary">Thêm ngôn ngữ</a>
-</p>
+<div class="card card-primary card-outline">
+    <div class="card-body">
 
-@if (!Model.Any())
-{
-    <p class="text-muted">Chưa có ngôn ngữ nào.</p>
-}
-else
-{
-    <table class="table table-striped table-hover">
-        <thead>
-            <tr>
-                <th>Mã</th>
-                <th>Mã ngôn ngữ</th>
-                <th>Tên ngôn ngữ</th>
-                <th>Trạng thái</th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var item in Model)
-            {
-                <tr>
-                    <td>@item.LanguageId</td>
-                    <td>@item.LanguageCode</td>
-                    <td>@item.LanguageName</td>
-                    <td>@(item.IsActive ? "Đang sử dụng" : "Ngừng sử dụng")</td>
-                    <td class="text-end">
-                        <a asp-action="Details" asp-route-id="@item.LanguageId" class="btn btn-sm btn-outline-secondary">Chi tiết</a>
-                        <a asp-action="Edit" asp-route-id="@item.LanguageId" class="btn btn-sm btn-outline-primary">Sửa</a>
-                        <a asp-action="Delete" asp-route-id="@item.LanguageId" class="btn btn-sm btn-outline-danger">Xóa</a>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+        <!-- Hàng trên cùng: ô tìm kiếm + nút Search (sát nhau) và nút Bổ sung -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
 
-}
+            <form method="get" action="~/Language" class="flex-grow-1" style="max-width: 480px;">
+                <div class="input-group">
+                    <input type="text" name="searchValue" value="@ViewBag.SearchValue" class="form-control"
+                           placeholder="Nhập mã hoặc tên ngôn ngữ cần tìm..." />
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-search"></i> Search
+                    </button>
+                </div>
+            </form>
+
+            <a href="~/Language/Create" class="btn btn-success">
+                <i class="bi bi-plus-lg"></i> Bổ sung
+            </a>
+        </div>
+
+        <!-- Bảng danh sách ngôn ngữ -->
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="text-nowrap">Mã ngôn ngữ</th>
+                        <th>Tên ngôn ngữ</th>
+                        <th class="text-center text-nowrap">Đang hoạt động</th>
+                        <th style="width: 1%;"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@item.LanguageCode</td>
+                            <td>@item.LanguageName</td>
+                            <td class="text-center">
+                                @if (item.IsActive)
+                                {
+                                    <span class="badge bg-success">Có</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger">Không</span>
+                                }
+                            </td>
+                            <td class="text-nowrap">
+                                <a href="~/Language/Edit/@item.LanguageId" class="btn btn-sm btn-primary">
+                                    <i class="bi bi-pencil-square"></i> Edit
+                                </a>
+                                <a href="~/Language/Delete/@item.LanguageId" class="btn btn-sm btn-danger">
+                                    <i class="bi bi-trash"></i> Delete
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="4" class="text-center text-muted">Không có dữ liệu</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+</div>

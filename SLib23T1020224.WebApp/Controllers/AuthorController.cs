@@ -1,119 +1,103 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using SLib23T1020224.BusinessLayer;
 using SLib23T1020224.Models.Entities;
+using System.Threading.Tasks;
 
 namespace SLib23T1020224.WebApp.Controllers
 {
-    public class AuthorController : Controller
+    [Authorize]
+    public class AuthorController(AuthorService _authorService) : Controller
     {
-        private readonly AuthorService _service;
 
-        public AuthorController(AuthorService service)
-        {
-            _service = service;
-        }
 
-        [HttpGet]
+
         public async Task<IActionResult> Index()
         {
-            try
-            {
-                return View(await _service.ListAsync());
-            }
-            catch (Exception ex)
-            {
-                ViewBag.LoadError = ex.Message;
-                return View(Enumerable.Empty<Author>());
-            }
+            var model = await _authorService.ListAsync(); //hàm bất đồng bộ (hàm nào có cái Task là hàm bất đồng bộ)
+            return View(model); //Dữ liệu gửi về cho view thì cứ đặt là "model" (thay model bằng tên khác cx đc)
         }
-
-        [HttpGet]
-        public async Task<IActionResult> Details(int id)
-        {
-            try
-            {
-                var item = await _service.GetAsync(id);
-                if (item == null)
-                {
-                    TempData["Error"] = "Tác giả không tồn tại.";
-                    return RedirectToAction(nameof(Index));
-                }
-                ViewBag.InUse = await _service.InUseAsync(id);
-                return View(item);
-            }
-            catch (Exception ex)
-            {
-                TempData["Error"] = ex.Message;
-                return RedirectToAction(nameof(Index));
-            }
-        }
-
-        [HttpGet]
+        //Giao diện để bổ sung các tác giả
         public IActionResult Create()
         {
-            return View("Edit", new Author { IsActive = true });
+            ViewBag.Title = "Bổ sung tác giả mới";
+            var model = new Author()
+            {
+                AuthorId = 0,
+                IsActive = true
+            };
+            return View("Edit", model);
         }
 
-        [HttpGet]
+        // Giao diển để nhập các tác giả cần sửa
         public async Task<IActionResult> Edit(int id)
         {
-            try
-            {
-                var item = await _service.GetAsync(id);
-                if (item == null)
-                {
-                    TempData["Error"] = "Tác giả không tồn tại.";
-                    return RedirectToAction(nameof(Index));
-                }
-                return View(item);
-            }
-            catch (Exception ex)
-            {
-                TempData["Error"] = ex.Message;
-                return RedirectToAction(nameof(Index));
-            }
+            ViewBag.Title = "Cập nhật thông tin tác giả";
+            var model = await _authorService.GetAsync(id);
+            if (model == null)
+                return RedirectToAction("Index");
+
+            return View(model);
         }
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Save(Author data)
+        public async Task<IActionResult> SaveData(Author data)
         {
             try
             {
+                ViewBag.Title = data.AuthorId == 0 ? "Bổ sung tác giả mới" : "Cập nhật thông tin tác giả";
+
+                ModelState.Clear(); //Bỏ lỗi mặc định (tiếng Anh) do binding tự sinh, chỉ dùng lỗi tự viết bên dưới
+
+                //Kiểm tra dữ liệu đầu vào
+                if (string.IsNullOrWhiteSpace(data.AuthorName))
+                {
+                    ModelState.AddModelError(nameof(data.AuthorName), "Tên tác giả không được để trống!");
+                }
+                if (data.BirthDate.HasValue)
+                {
+                    if (data.BirthDate.Value >= DateTime.Today)
+                    {
+                        ModelState.AddModelError(nameof(data.BirthDate), "Phải sinh trước hôm nay!");
+                    }
+                }
+
+                // Dựa vào giá trị của  thuộc tính ModelState.IsValid để xác định dữ liệu đầu vào có hợp lệ hay không
+                if (!ModelState.IsValid)
+                {
+                    return View("Edit", data);
+                }
+
                 if (data.AuthorId == 0)
                 {
-                    await _service.AddAsync(data);
-                    TempData["Success"] = "Đã thêm tác giả thành công.";
+                    await _authorService.AddAsync(data);
                 }
                 else
                 {
-                    await _service.UpdateAsync(data);
-                    TempData["Success"] = "Đã cập nhật tác giả thành công.";
+                    await _authorService.UpdateAsync(data);
                 }
-                return RedirectToAction(nameof(Index));
+                return RedirectToAction("Index");
             }
             catch (Exception ex)
             {
-                ModelState.Clear();
+                //Lỗi nghiệp vụ từ tầng Service (trùng tên, ngày mất trước ngày sinh...)
                 ModelState.AddModelError(string.Empty, ex.Message);
                 return View("Edit", data);
             }
         }
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
+        //Giao diện xác nhận xóa 1 tac giả
         public async Task<IActionResult> Delete(int id)
         {
-            try
+            if (Request.Method == "POST")
             {
-                await _service.DeleteAsync(id);
-                TempData["Success"] = "Đã xóa tác giả thành công.";
+                await _authorService.DeleteAsync(id);
+                return RedirectToAction("Index");
             }
-            catch (Exception ex)
-            {
-                TempData["Error"] = ex.Message;
-            }
-            return RedirectToAction(nameof(Index));
+            var model = await _authorService.GetAsync(id);
+            if (model == null)
+                return RedirectToAction("Index");
+
+            return View(model);
         }
     }
 }

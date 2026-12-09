@@ -1,55 +1,53 @@
 ﻿@model SLib23T1020224.Models.Entities.Publisher
-
 @{
-    ViewData["Title"] = "Xóa nhà xuất bản";
-    var inUsed = (bool?)ViewBag.InUsed ?? false;
+    ViewBag.Title = "Xóa nhà xuất bản";
 }
+<div class="card card-danger card-outline">
+    <form method="post" action="~/Publisher/Delete/@Model.PublisherId">
+        <div class="card-body">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
-<h1>Xóa nhà xuất bản</h1>
+            <div class="alert alert-warning">
+                Bạn có chắc chắn muốn xóa nhà xuất bản <strong>@Model.PublisherName</strong> không?
+            </div>
 
-<div asp-validation-summary="All" class="text-danger"></div>
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Tên nhà xuất bản:</dt>
+                <dd class="col-sm-9">@Model.PublisherName</dd>
 
-@if (inUsed)
-{
-    <div class="alert alert-warning">
-        Nhà xuất bản này đã có sách nên không thể xóa.
-    </div>
-}
-else
-{
-    <p class="lead">Bạn có chắc chắn muốn xóa nhà xuất bản này không?</p>
-}
+                <dt class="col-sm-3">Địa chỉ:</dt>
+                <dd class="col-sm-9">@Model.Address</dd>
 
-<dl class="row">
-    <dt class="col-sm-3">Mã</dt>
-    <dd class="col-sm-9">@Model.PublisherId</dd>
+                <dt class="col-sm-3">Số điện thoại:</dt>
+                <dd class="col-sm-9">@Model.Phone</dd>
 
-    <dt class="col-sm-3">Tên nhà xuất bản</dt>
-    <dd class="col-sm-9">@Model.PublisherName</dd>
+                <dt class="col-sm-3">Email:</dt>
+                <dd class="col-sm-9">@Model.Email</dd>
 
-    <dt class="col-sm-3">Địa chỉ</dt>
-    <dd class="col-sm-9">@Model.Address</dd>
+                <dt class="col-sm-3">Website:</dt>
+                <dd class="col-sm-9">@Model.Website</dd>
 
-    <dt class="col-sm-3">Số điện thoại</dt>
-    <dd class="col-sm-9">@Model.Phone</dd>
+                <dt class="col-sm-3">Đang hoạt động:</dt>
+                <dd class="col-sm-9">
+                    @if (Model.IsActive)
+                    {
+                        <span class="badge bg-success">Có</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-danger">Không</span>
+                    }
+                </dd>
+            </dl>
+        </div>
 
-    <dt class="col-sm-3">Email</dt>
-    <dd class="col-sm-9">@Model.Email</dd>
-
-    <dt class="col-sm-3">Website</dt>
-    <dd class="col-sm-9">@Model.Website</dd>
-
-    <dt class="col-sm-3">Ngày tạo</dt>
-    <dd class="col-sm-9">@Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</dd>
-
-    <dt class="col-sm-3">Trạng thái</dt>
-    <dd class="col-sm-9">@(Model.IsActive ? "Đang sử dụng" : "Ngừng sử dụng")</dd>
-</dl>
-
-<form asp-action="Delete" asp-route-id="@Model.PublisherId" method="post">
-    @if (!inUsed)
-    {
-        <button type="submit" class="btn btn-danger">Xóa</button>
-    }
-    <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
-</form>
+        <div class="card-footer d-flex justify-content-end gap-2">
+            <button type="submit" class="btn btn-danger">
+                <i class="bi bi-trash"></i> Xóa dữ liệu
+            </button>
+            <a href="/Publisher" class="btn btn-secondary">
+                <i class="bi bi-x-lg"></i> Bỏ qua
+            </a>
+        </div>
+    </form>
+</div>

@@ -33,6 +33,23 @@ public class LanguageService
     }
 
     /// <summary>
+    /// Tìm kiếm ngôn ngữ theo mã hoặc tên (không phân biệt chữ hoa, chữ thường).
+    /// </summary>
+    /// <param name="keyword">Từ khóa cần tìm; để trống thì trả về toàn bộ danh sách.</param>
+    /// <returns>Danh sách ngôn ngữ có mã hoặc tên chứa từ khóa.</returns>
+    public async Task<IEnumerable<Language>> SearchAsync(string? keyword)
+    {
+        var all = await _repository.ListAsync();
+        if (string.IsNullOrWhiteSpace(keyword))
+            return all;
+
+        keyword = keyword.Trim();
+        return all.Where(x =>
+            x.LanguageCode.Contains(keyword, StringComparison.OrdinalIgnoreCase)
+            || x.LanguageName.Contains(keyword, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
     /// Lấy thông tin một ngôn ngữ theo mã.
     /// </summary>
     /// <param name="id">Mã ngôn ngữ (phải lớn hơn 0).</param>

@@ -12,44 +12,34 @@ public class MemberTypeService
 {
     private readonly IMemberTypeRepository _repository;
 
-    /// <summary>
-    /// Khởi tạo dịch vụ nghiệp vụ loại độc giả.
-    /// </summary>
-    /// <param name="repository">Đối tượng xử lý dữ liệu loại độc giả ở tầng dữ liệu.</param>
-    /// <exception cref="Exception">Ném ra khi <paramref name="repository"/> là <c>null</c>.</exception>
     public MemberTypeService(IMemberTypeRepository repository)
     {
         _repository = repository
             ?? throw new Exception("Không có đối tượng xử lý dữ liệu loại độc giả.");
     }
 
-    /// <summary>
-    /// Lấy danh sách toàn bộ loại độc giả.
-    /// </summary>
-    /// <returns>Danh sách loại độc giả (rỗng nếu chưa có dữ liệu).</returns>
     public async Task<IEnumerable<MemberType>> ListAsync()
     {
         return await _repository.ListAsync();
     }
 
-    /// <summary>
-    /// Lấy thông tin một loại độc giả theo mã.
-    /// </summary>
-    /// <param name="id">Mã loại độc giả (phải lớn hơn 0).</param>
-    /// <returns>Đối tượng tìm được; <c>null</c> nếu không tồn tại.</returns>
-    /// <exception cref="Exception">Ném ra khi mã không hợp lệ.</exception>
+    public async Task<IEnumerable<MemberType>> SearchAsync(string? keyword)
+    {
+        var all = await _repository.ListAsync();
+        if (string.IsNullOrWhiteSpace(keyword))
+            return all;
+
+        keyword = keyword.Trim();
+        return all.Where(x =>
+            x.TypeName.Contains(keyword, StringComparison.OrdinalIgnoreCase));
+    }
+
     public async Task<MemberType?> GetAsync(int id)
     {
         ValidationHelper.ValidateId(id, "loại độc giả");
         return await _repository.GetAsync(id);
     }
 
-    /// <summary>
-    /// Bổ sung một loại độc giả mới.
-    /// </summary>
-    /// <param name="data">Thông tin cần bổ sung (mã do hệ thống tự sinh).</param>
-    /// <returns>Mã của bản ghi vừa được bổ sung.</returns>
-    /// <exception cref="Exception">Ném ra khi dữ liệu không hợp lệ hoặc không bổ sung được.</exception>
     public async Task<int> AddAsync(MemberType data)
     {
         await ValidateAsync(data);
@@ -61,11 +51,6 @@ public class MemberTypeService
         return id;
     }
 
-    /// <summary>
-    /// Cập nhật thông tin một loại độc giả đã có.
-    /// </summary>
-    /// <param name="data">Thông tin mới (xác định qua <see cref="MemberType.MemberTypeId"/>).</param>
-    /// <exception cref="Exception">Ném ra khi dữ liệu không hợp lệ, bản ghi không tồn tại hoặc không cập nhật được.</exception>
     public async Task UpdateAsync(MemberType data)
     {
         await ValidateAsync(data);
@@ -80,11 +65,6 @@ public class MemberTypeService
             throw new Exception("Không thể cập nhật thông tin loại độc giả.");
     }
 
-    /// <summary>
-    /// Xóa một loại độc giả. Chỉ được xóa khi bản ghi tồn tại và chưa được dữ liệu khác sử dụng.
-    /// </summary>
-    /// <param name="id">Mã cần xóa.</param>
-    /// <exception cref="Exception">Ném ra khi mã không hợp lệ, bản ghi không tồn tại, đang được sử dụng hoặc không xóa được.</exception>
     public async Task DeleteAsync(int id)
     {
         ValidationHelper.ValidateId(id, "loại độc giả");
@@ -101,24 +81,12 @@ public class MemberTypeService
             throw new Exception("Không thể xóa loại độc giả.");
     }
 
-    /// <summary>
-    /// Kiểm tra một loại độc giả có đang được dữ liệu khác sử dụng hay không.
-    /// </summary>
-    /// <param name="id">Mã cần kiểm tra.</param>
-    /// <returns><c>true</c> nếu đang được sử dụng; ngược lại <c>false</c>.</returns>
-    /// <exception cref="Exception">Ném ra khi mã không hợp lệ.</exception>
     public async Task<bool> InUseAsync(int id)
     {
         ValidationHelper.ValidateId(id, "loại độc giả");
         return await _repository.InUseAsync(id);
     }
 
-    /// <summary>
-    /// Kiểm tra tính hợp lệ của dữ liệu loại độc giả: tên bắt buộc và không trùng,
-    /// số sách tối đa &gt;= 0, số ngày mượn &gt; 0, số lần gia hạn &gt;= 0 (khớp các ràng buộc CHECK trong CSDL).
-    /// </summary>
-    /// <param name="data">Dữ liệu cần kiểm tra.</param>
-    /// <exception cref="Exception">Ném ra khi dữ liệu không hợp lệ.</exception>
     private async Task ValidateAsync(MemberType data)
     {
         if (data == null)

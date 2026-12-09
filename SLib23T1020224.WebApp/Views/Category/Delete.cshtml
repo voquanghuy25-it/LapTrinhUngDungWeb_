@@ -1,43 +1,47 @@
 ﻿@model SLib23T1020224.Models.Entities.Category
-
 @{
-    ViewData["Title"] = "Xóa thể loại";
-    var inUsed = (bool?)ViewBag.InUsed ?? false;
+    ViewBag.Title = "Xóa thể loại";
 }
+<div class="card card-danger card-outline">
+    <form method="post" action="~/Category/Delete/@Model.CategoryId">
+        <div class="card-body">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
-<h1>Xóa thể loại</h1>
+            <div class="alert alert-warning">
+                Bạn có chắc chắn muốn xóa thể loại <strong>@Model.CategoryName</strong> không?
+            </div>
 
-<div asp-validation-summary="All" class="text-danger"></div>
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Tên thể loại:</dt>
+                <dd class="col-sm-9">@Model.CategoryName</dd>
 
-@if (inUsed)
-{
-    <div class="alert alert-warning">
-        Thể loại này đang được gắn với sách hoặc là thể loại cha của thể loại khác nên không thể xóa.
-    </div>
-}
-else
-{
-    <p class="lead">Bạn có chắc chắn muốn xóa thể loại này không?</p>
-}
+                <dt class="col-sm-3">Thể loại cha:</dt>
+                <dd class="col-sm-9">@ViewBag.ParentName</dd>
 
-<dl class="row">
-    <dt class="col-sm-3">Mã</dt>
-    <dd class="col-sm-9">@Model.CategoryId</dd>
+                <dt class="col-sm-3">Mô tả:</dt>
+                <dd class="col-sm-9">@Model.Description</dd>
 
-    <dt class="col-sm-3">Tên thể loại</dt>
-    <dd class="col-sm-9">@Model.CategoryName</dd>
+                <dt class="col-sm-3">Đang hoạt động:</dt>
+                <dd class="col-sm-9">
+                    @if (Model.IsActive)
+                    {
+                        <span class="badge bg-success">Có</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-danger">Không</span>
+                    }
+                </dd>
+            </dl>
+        </div>
 
-    <dt class="col-sm-3">Thể loại cha</dt>
-    <dd class="col-sm-9">@ViewBag.ParentName</dd>
-
-    <dt class="col-sm-3">Trạng thái</dt>
-    <dd class="col-sm-9">@(Model.IsActive ? "Đang sử dụng" : "Ngừng sử dụng")</dd>
-</dl>
-
-<form asp-action="Delete" asp-route-id="@Model.CategoryId" method="post">
-    @if (!inUsed)
-    {
-        <button type="submit" class="btn btn-danger">Xóa</button>
-    }
-    <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
-</form>
+        <div class="card-footer d-flex justify-content-end gap-2">
+            <button type="submit" class="btn btn-danger">
+                <i class="bi bi-trash"></i> Xóa dữ liệu
+            </button>
+            <a href="~/Category" class="btn btn-secondary">
+                <i class="bi bi-x-lg"></i> Bỏ qua
+            </a>
+        </div>
+    </form>
+</div>

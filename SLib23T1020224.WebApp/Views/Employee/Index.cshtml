@@ -1,3 +1,204 @@
-﻿@{
+﻿@using Microsoft.AspNetCore.Mvc.Rendering
+@using SLib23T1020224.Models.DTOs
+@model PagedResult<EmployeeDTO>
+@{
     ViewBag.Title = "Quản lý nhân viên";
+
+    string searchValue = ViewBag.SearchValue as string ?? "";
+    string role = ViewBag.Role as string ?? "";
+    string status = ViewBag.Status as string ?? "working";
+    var roles = ViewBag.Roles as List<SelectListItem> ?? new List<SelectListItem>();
+
+    string currentUserId = User.GetUserData()?.UserId ?? "";
+    string returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+
+    string FullName(Employee e) => $"{e.LastName} {e.FirstName}".Trim();
+
+    string PageUrl(int pg) => Url.Action("Index", new
+    {
+        page = pg,
+        searchValue = string.IsNullOrEmpty(searchValue) ? null : searchValue,
+        role = string.IsNullOrEmpty(role) ? null : role,
+        status = status
+    })!;
+
+    int pageCount = Model.PageCount;
+    int startPage = Math.Max(1, Model.Page - 2);
+    int endPage = Math.Min(pageCount, Model.Page + 2);
 }
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="card card-primary card-outline">
+    <div class="card-body">
+        <!-- Bộ lọc và nút Bổ sung -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <form method="get" action="~/Employee" class="d-flex flex-wrap gap-2 flex-grow-1">
+                <select name="role" class="form-select" style="max-width: 190px;">
+                    <option value="">-- Tất cả vai trò --</option>
+                    @foreach (var item in roles)
+                    {
+                        <option value="@item.Value" selected="@(item.Value == role)">@item.Text</option>
+                    }
+                </select>
+
+                <select name="status" class="form-select" style="max-width: 190px;">
+                    <option value="working" selected="@(status == "working")">Đang làm việc</option>
+                    <option value="resigned" selected="@(status == "resigned")">Đã nghỉ việc</option>
+                    <option value="all" selected="@(status == "all")">Tất cả</option>
+                </select>
+
+                <input type="text" name="searchValue" value="@searchValue" class="form-control"
+                       style="max-width: 300px;" placeholder="Nhập họ tên hoặc email..." />
+
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-search"></i> Tìm kiếm
+                </button>
+            </form>
+
+            <a href="~/Employee/Create" class="btn btn-success">
+                <i class="bi bi-person-plus"></i> Bổ sung
+            </a>
+        </div>
+
+        <p class="text-muted mb-2">
+            Tìm thấy <strong>@Model.TotalCount</strong> nhân viên
+            @if (pageCount > 0)
+            {
+                <span>(trang <strong>@Model.Page</strong> / <strong>@pageCount</strong>)</span>
+            }
+        </p>
+
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Họ và tên</th>
+                        <th>Email (tên đăng nhập)</th>
+                        <th>Điện thoại</th>
+                        <th class="text-center">Vai trò</th>
+                        <th class="text-center" style="width: 110px;">Ngày vào làm</th>
+                        <th class="text-center" style="width: 120px;">Tình trạng</th>
+                        <th class="text-end" style="width: 150px;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Items.Any())
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">Không có nhân viên phù hợp.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var item in Model.Items)
+                        {
+                            bool isSelf = item.EmployeeId.ToString() == currentUserId;
+                            <tr class="@(item.IsWorking ? "" : "table-secondary")">
+                                <td class="fw-semibold">
+                                    @FullName(item)
+                                    @if (isSelf)
+                                    {
+                                        <span class="badge bg-info text-dark ms-1">Bạn</span>
+                                    }
+                                </td>
+                                <td>@item.Email</td>
+                                <td>@item.Phone</td>
+                                <td class="text-center">
+                                    <span class="badge @(item.Role == WebUserRoles.Administrator ? "bg-danger" : "bg-primary")">
+                                        @WebUserRoles.GetDisplayName(item.Role)
+                                    </span>
+                                </td>
+                                <td class="text-center">@item.HireDate?.ToString("dd/MM/yyyy")</td>
+                                <td class="text-center">
+                                    @if (item.IsWorking)
+                                    {
+                                        <span class="badge bg-success">Đang làm việc</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Đã nghỉ việc</span>
+                                    }
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <a href="~/Employee/Edit/@item.EmployeeId" class="btn btn-sm btn-primary" title="Cập nhật">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </a>
+
+                                    @if (!isSelf)
+                                    {
+                                        if (item.IsWorking)
+                                        {
+                                            <form method="post" action="~/Employee/Lock/@item.EmployeeId" class="d-inline"
+                                                  data-msg="Khóa tài khoản và cho nhân viên @FullName(item) nghỉ việc? Họ sẽ không đăng nhập được nữa."
+                                                  onsubmit="return confirm(this.dataset.msg);">
+                                                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                                <button type="submit" class="btn btn-sm btn-warning" title="Khóa tài khoản">
+                                                    <i class="bi bi-lock"></i>
+                                                </button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <form method="post" action="~/Employee/Unlock/@item.EmployeeId" class="d-inline"
+                                                  data-msg="Mở khóa và cho nhân viên @FullName(item) làm việc lại?"
+                                                  onsubmit="return confirm(this.dataset.msg);">
+                                                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                                <button type="submit" class="btn btn-sm btn-success" title="Mở khóa tài khoản">
+                                                    <i class="bi bi-unlock"></i>
+                                                </button>
+                                            </form>
+                                        }
+
+                                        <a href="~/Employee/Delete/@item.EmployeeId" class="btn btn-sm btn-danger" title="Xóa nhân viên">
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (pageCount > 1)
+        {
+            <nav aria-label="Phân trang nhân viên">
+                <ul class="pagination justify-content-center mb-0">
+                    <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                        <a class="page-link" href="@PageUrl(1)">&laquo;</a>
+                    </li>
+                    <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                        <a class="page-link" href="@PageUrl(Model.Page - 1)">&lsaquo;</a>
+                    </li>
+                    @for (int pg = startPage; pg <= endPage; pg++)
+                    {
+                        <li class="page-item @(pg == Model.Page ? "active" : "")">
+                            <a class="page-link" href="@PageUrl(pg)">@pg</a>
+                        </li>
+                    }
+                    <li class="page-item @(Model.Page >= pageCount ? "disabled" : "")">
+                        <a class="page-link" href="@PageUrl(Model.Page + 1)">&rsaquo;</a>
+                    </li>
+                    <li class="page-item @(Model.Page >= pageCount ? "disabled" : "")">
+                        <a class="page-link" href="@PageUrl(pageCount)">&raquo;</a>
+                    </li>
+                </ul>
+            </nav>
+        }
+    </div>
+</div>

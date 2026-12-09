@@ -1,0 +1,258 @@
+﻿@using Microsoft.AspNetCore.Mvc.Rendering
+@using SLib23T1020224.Models.Entities
+@model Employee
+@{
+    bool isNew = Model.EmployeeId == 0;
+    ViewBag.Title = isNew ? "Bổ sung nhân viên mới" : "Cập nhật thông tin nhân viên";
+
+    var roles = ViewBag.Roles as List<SelectListItem> ?? new List<SelectListItem>
+    {
+        new SelectListItem("Nhân viên thư viện", "employee"),
+        new SelectListItem("Quản trị viên (Admin)", "admin")
+    };
+
+    string currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                           ?? User.GetUserData()?.UserId
+                           ?? "";
+    bool isSelf = !isNew && Model.EmployeeId.ToString() == currentUserId;
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle-fill me-1"></i> @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-1"></i> @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="row g-3">
+    <!-- ============ CỘT TRÁI: HỒ SƠ NHÂN VIÊN ============ -->
+    <div class="@(isNew ? "col-lg-8 mx-auto" : "col-lg-8")">
+        <div class="card card-@(isNew ? "success" : "primary") card-outline">
+            <div class="card-header">
+                <h3 class="card-title fw-bold">@(isNew ? "Tạo tài khoản nhân viên mới" : "Hồ sơ nhân viên")</h3>
+            </div>
+
+            <form method="post" action="@Url.Content(isNew ? "~/Employee/Create" : "~/Employee/Edit")" novalidate>
+                <input type="hidden" asp-for="EmployeeId" />
+
+                <div class="card-body">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label for="FirstName" class="form-label fw-semibold">Họ và tên đệm <span class="text-danger">*</span></label>
+                            <input asp-for="FirstName" class="form-control" maxlength="50" placeholder="Ví dụ: Nguyễn Văn" autofocus />
+                            <span asp-validation-for="FirstName" class="text-danger d-block"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="LastName" class="form-label fw-semibold">Tên <span class="text-danger">*</span></label>
+                            <input asp-for="LastName" class="form-control" maxlength="100" placeholder="Ví dụ: Minh" />
+                            <span asp-validation-for="LastName" class="text-danger d-block"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="DateOfBirth" class="form-label fw-semibold">Ngày sinh</label>
+                            <input asp-for="DateOfBirth" type="date" class="form-control" />
+                            <span asp-validation-for="DateOfBirth" class="text-danger d-block"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="HireDate" class="form-label fw-semibold">Ngày vào làm</label>
+                            <input asp-for="HireDate" type="date" class="form-control" />
+                            <span asp-validation-for="HireDate" class="text-danger d-block"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="Email" class="form-label fw-semibold">Email <span class="text-danger">*</span></label>
+                            <input asp-for="Email" type="email" class="form-control" maxlength="50" placeholder="Ví dụ: minh.nguyen@library.vn" />
+                            <span asp-validation-for="Email" class="text-danger d-block"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="Phone" class="form-label fw-semibold">Điện thoại</label>
+                            <input asp-for="Phone" class="form-control" maxlength="50" placeholder="Ví dụ: 0901000001" />
+                            <span asp-validation-for="Phone" class="text-danger d-block"></span>
+                        </div>
+
+                        <div class="col-12">
+                            <label for="Address" class="form-label fw-semibold">Địa chỉ</label>
+                            <input asp-for="Address" class="form-control" maxlength="255" />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="Username" class="form-label fw-semibold">Tên đăng nhập</label>
+                            <input asp-for="Username" class="form-control" maxlength="50" placeholder="Ví dụ: minh.nguyen" />
+                            <span asp-validation-for="Username" class="text-danger d-block"></span>
+                        </div>
+
+                        @if (isNew)
+                        {
+                            <div class="col-md-6">
+                                <label for="Role" class="form-label fw-semibold">Vai trò <span class="text-danger">*</span></label>
+                                <select asp-for="Role" asp-items="roles" class="form-select">
+                                    <option value="">-- Chọn vai trò --</option>
+                                </select>
+                                <span asp-validation-for="Role" class="text-danger d-block"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="newPassword" class="form-label fw-semibold">Mật khẩu ban đầu <span class="text-danger">*</span></label>
+                                <input type="password" id="newPassword" name="newPassword" class="form-control"
+                                       maxlength="100" autocomplete="new-password" placeholder="Tối thiểu 6 ký tự" />
+                                @Html.ValidationMessage("newPassword", new { @class = "text-danger d-block" })
+                            </div>
+                            <div class="col-md-6">
+                                <label for="confirmPassword" class="form-label fw-semibold">Nhập lại mật khẩu <span class="text-danger">*</span></label>
+                                <input type="password" id="confirmPassword" name="confirmPassword" class="form-control"
+                                       maxlength="100" autocomplete="new-password" placeholder="Nhập lại mật khẩu" />
+                                @Html.ValidationMessage("confirmPassword", new { @class = "text-danger d-block" })
+                            </div>
+                            <div class="col-12">
+                                <small class="text-muted">
+                                    <i class="bi bi-info-circle"></i>
+                                    Hãy gửi tài khoản và mật khẩu này cho nhân viên. Nhân viên có thể tự đổi mật khẩu cá nhân sau khi đăng nhập
+                                    (tại menu tên người dùng góc trên bên phải &rarr; Đổi mật khẩu).
+                                </small>
+                            </div>
+                        }
+                        else
+                        {
+                            <input type="hidden" asp-for="Role" />
+                            <input type="hidden" asp-for="IsWorking" />
+                        }
+                    </div>
+                </div>
+
+                <div class="card-footer d-flex justify-content-end gap-2">
+                    <a href="@Url.Content("~/Employee")" class="btn btn-secondary">
+                        <i class="bi bi-x-circle"></i> Bỏ qua
+                    </a>
+                    @if (isNew)
+                    {
+                        <button type="submit" name="saveAction" value="saveAndNew" class="btn btn-outline-success">
+                            <i class="bi bi-person-plus"></i> Lưu và nhập nhân viên mới
+                        </button>
+                        <button type="submit" name="saveAction" value="save" class="btn btn-primary">
+                            <i class="bi bi-floppy"></i> Lưu
+                        </button>
+                    }
+                    else
+                    {
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-floppy"></i> Lưu hồ sơ
+                        </button>
+                    }
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if (!isNew)
+    {
+        <!-- ============ CỘT PHẢI: VAI TRÒ, TÌNH TRẠNG & CẤP LẠI MẬT KHẨU ============ -->
+        <div class="col-lg-4">
+            <!-- Khối 1: Vai trò và Tình trạng làm việc -->
+            <div class="card card-outline card-warning mb-3">
+                <div class="card-header">
+                    <h3 class="card-title fw-bold">Vai trò và tình trạng</h3>
+                </div>
+                <div class="card-body">
+                    <p class="mb-3">
+                        Tình trạng hiện tại:
+                        @if (Model.IsWorking)
+                        {
+                            <span class="badge bg-success">Đang làm việc</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-danger">Đã nghỉ việc</span>
+                        }
+                    </p>
+
+                    @if (isSelf)
+                    {
+                        <p class="mb-0 text-muted">
+                            Vai trò: <strong>@(Model.Role == "admin" ? "Quản trị viên (Admin)" : "Nhân viên thư viện")</strong><br />
+                            <small class="text-warning-emphasis">
+                                <i class="bi bi-shield-exclamation"></i> Bạn không thể tự thay đổi vai trò hoặc khóa tài khoản đang đăng nhập của chính mình.
+                            </small>
+                        </p>
+                    }
+                    else
+                    {
+                        <form method="post" action="@Url.Content("~/Employee/ChangeRoleAndStatus")" class="mb-2">
+                            <input type="hidden" name="employeeId" value="@Model.EmployeeId" />
+
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Vai trò hệ thống</label>
+                                <select name="role" class="form-select form-select-sm">
+                                    @if (Model.Role == "admin")
+                                    {
+                                        <option value="employee">Nhân viên thư viện</option>
+                                        <option value="admin" selected>Quản trị viên (Admin)</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="employee" selected>Nhân viên thư viện</option>
+                                        <option value="admin">Quản trị viên (Admin)</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Trạng thái làm việc</label>
+                                <select name="isWorking" class="form-select form-select-sm">
+                                    @if (Model.IsWorking)
+                                    {
+                                        <option value="true" selected>Đang làm việc</option>
+                                        <option value="false">Đã nghỉ việc (Khóa đăng nhập)</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="true">Đang làm việc</option>
+                                        <option value="false" selected>Đã nghỉ việc (Khóa đăng nhập)</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <button type="submit" class="btn btn-sm btn-warning w-100">
+                                <i class="bi bi-check2-circle"></i> Cập nhật vai trò &amp; tình trạng
+                            </button>
+                        </form>
+                    }
+                </div>
+            </div>
+
+            <!-- Khối 2: Đặt lại mật khẩu (dành cho Admin khi nhân viên quên mật khẩu) -->
+            <div class="card card-outline card-danger">
+                <div class="card-header">
+                    <h3 class="card-title fw-bold">Cấp lại mật khẩu</h3>
+                </div>
+                <div class="card-body">
+                    <form method="post" action="@Url.Content("~/Employee/ResetPassword")" novalidate>
+                        <input type="hidden" name="employeeId" value="@Model.EmployeeId" />
+                        <div class="mb-2">
+                            <label class="form-label fw-semibold">Mật khẩu mới <span class="text-danger">*</span></label>
+                            <input type="password" name="newPassword" class="form-control form-control-sm"
+                                   maxlength="100" autocomplete="new-password" placeholder="Tối thiểu 6 ký tự" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Nhập lại mật khẩu <span class="text-danger">*</span></label>
+                            <input type="password" name="confirmPassword" class="form-control form-control-sm"
+                                   maxlength="100" autocomplete="new-password" placeholder="Nhập lại mật khẩu mới" />
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-outline-danger w-100">
+                            <i class="bi bi-key"></i> Đặt lại mật khẩu
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+</div>
